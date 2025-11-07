@@ -8,8 +8,8 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', [App\Http\Controllers\User\DashboardController::class, 'index'])->name('dashboard');
-Route::get('/agent/dashboard', [App\Http\Controllers\Agent\AgentDashboardController::class, 'index'])->name('agent.dashboard');
-Route::get('/admin/dashboard', [App\Http\Controllers\Admin\AdminDashboardController::class, 'index'])->name('admin.dashboard');
+Route::get('/agent-dashboard', [App\Http\Controllers\Agent\AgentDashboardController::class, 'index'])->name('agent.dashboard');
+Route::get('/admin-dashboard', [App\Http\Controllers\Admin\AdminDashboardController::class, 'index'])->name('admin.dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

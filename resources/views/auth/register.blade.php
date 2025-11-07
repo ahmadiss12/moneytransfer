@@ -620,30 +620,134 @@
             const userForm = document.getElementById('userFormFields');
             const agentForm = document.getElementById('agentFormFields');
             const accountTypeInput = document.getElementById('account_type');
+            const kycSection = document.querySelector('.kyc-section');
+            
+            if (!userBtn || !agentBtn || !userForm || !agentForm || !accountTypeInput) {
+                console.error('Required form elements not found');
+                return;
+            }
             
             if (type === 'user') {
+                // User account selected
                 userBtn.classList.add('active');
                 agentBtn.classList.remove('active');
+                
+                // Show user form, hide agent form
                 userForm.classList.remove('hidden-form');
+                userForm.style.display = 'grid';
                 agentForm.classList.add('hidden-form');
+                agentForm.style.display = 'none';
+                
+                // Show KYC section for user accounts
+                if (kycSection) {
+                    kycSection.style.display = 'block';
+                    kycSection.classList.remove('hidden-form');
+                }
+                
+                // Set account type value
                 accountTypeInput.value = 'user';
-            } else {
+                
+                // Remove required from agent fields
+                agentForm.querySelectorAll('input[required], select[required]').forEach(field => {
+                    field.removeAttribute('required');
+                });
+                
+                // Add required to user fields (except optional ones)
+                userForm.querySelectorAll('input, select').forEach(field => {
+                    if (field.name && field.name !== 'address' && field.type !== 'file' && field.type !== 'submit' && field.type !== 'button') {
+                        if (field.name === 'first_name' || field.name === 'last_name' || field.name === 'email' || 
+                            field.name === 'phone_number' || field.name === 'date_of_birth' || field.name === 'country' || 
+                            field.name === 'city' || field.name === 'password' || field.name === 'password_confirmation') {
+                            field.setAttribute('required', 'required');
+                        }
+                    }
+                });
+                
+                // Add required to KYC fields
+                if (kycSection) {
+                    kycSection.querySelectorAll('input[required], select[required]').forEach(field => {
+                        field.setAttribute('required', 'required');
+                    });
+                }
+                
+            } else if (type === 'agent') {
+                // Agent account selected
                 agentBtn.classList.add('active');
                 userBtn.classList.remove('active');
-                userForm.classList.add('hidden-form');
+                
+                // Show agent form, hide user form
                 agentForm.classList.remove('hidden-form');
+                agentForm.style.display = 'grid';
+                userForm.classList.add('hidden-form');
+                userForm.style.display = 'none';
+                
+                // Hide KYC section for agent accounts (they have their own document upload)
+                if (kycSection) {
+                    kycSection.style.display = 'none';
+                    kycSection.classList.add('hidden-form');
+                }
+                
+                // Set account type value
                 accountTypeInput.value = 'agent';
+                
+                // Remove required from user fields (including KYC)
+                userForm.querySelectorAll('input[required], select[required]').forEach(field => {
+                    field.removeAttribute('required');
+                });
+                if (kycSection) {
+                    kycSection.querySelectorAll('input[required], select[required]').forEach(field => {
+                        field.removeAttribute('required');
+                    });
+                }
+                
+                // Add required to agent fields (except optional ones)
+                agentForm.querySelectorAll('input, select').forEach(field => {
+                    if (field.name && field.type !== 'file' && field.type !== 'submit' && field.type !== 'button') {
+                        if (field.name === 'store_name' || field.name === 'owner_full_name' || field.name === 'agent_email' || 
+                            field.name === 'agent_phone_number' || field.name === 'business_registration_number' || 
+                            field.name === 'agent_address' || field.name === 'agent_city' || field.name === 'agent_country' ||
+                            field.name === 'working_hours_start' || field.name === 'working_hours_end' || 
+                            field.name === 'commission_rate' || field.name === 'owner_id_image' ||
+                            field.name === 'agent_password' || field.name === 'agent_password_confirmation') {
+                            field.setAttribute('required', 'required');
+                        }
+                    }
+                });
             }
         }
 
-        document.getElementById('registerForm').addEventListener('submit', function(e) {
-            const button = document.getElementById('registerButton');
-            const buttonText = document.getElementById('registerButtonText');
-            const spinner = document.getElementById('registerSpinner');
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set initial state to user
+            selectAccountType('user');
             
-            button.disabled = true;
-            buttonText.textContent = 'Creating Account...';
-            spinner.classList.add('show');
+            // Form submission handler
+            const registerForm = document.getElementById('registerForm');
+            if (registerForm) {
+                registerForm.addEventListener('submit', function(e) {
+                    const button = document.getElementById('registerButton');
+                    const buttonText = document.getElementById('registerButtonText');
+                    const spinner = document.getElementById('registerSpinner');
+                    const accountType = document.getElementById('account_type').value;
+                    
+                    // Validate account type is set
+                    if (!accountType || (accountType !== 'user' && accountType !== 'agent')) {
+                        e.preventDefault();
+                        alert('Please select an account type.');
+                        return false;
+                    }
+                    
+                    if (button) {
+                        button.disabled = true;
+                    }
+                    if (buttonText) {
+                        buttonText.textContent = 'Creating Account...';
+                    }
+                    if (spinner) {
+                        spinner.classList.add('show');
+                    }
+                });
+            }
         });
     </script>
 </body>
