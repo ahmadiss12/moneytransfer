@@ -85,6 +85,7 @@
             <form method="POST" action="{{ route('register.kyc.store') }}" enctype="multipart/form-data" id="kycForm">
                 @csrf
                 <input type="hidden" name="id" value="{{ $userRequest->id }}">
+                <input type="hidden" name="request_id" value="{{ $userRequest->id }}">
 
                 <!-- Gender -->
                 <div class="form-group">
@@ -151,7 +152,7 @@
                     @enderror
                 </div>
 
-                <!-- Country -->
+                <!-- Country (Read-only, fixed to Lebanon) -->
                 <div class="form-group">
                     <label for="country" class="form-label">Country</label>
                     <input 
@@ -159,10 +160,11 @@
                         class="form-input" 
                         type="text" 
                         name="country" 
-                        value="{{ old('country', 'Lebanon') }}" 
-                        required
-                        placeholder="Lebanon"
+                        value="Lebanon" 
+                        readonly
+                        style="background-color: #f3f4f6; cursor: not-allowed;"
                     />
+                    <small style="color: #6b7280; font-size: 12px; margin-top: 4px; display: block;">Country is fixed to Lebanon</small>
                     @error('country')
                         <div class="error-message">{{ $message }}</div>
                     @enderror
@@ -255,15 +257,16 @@
 
                 <!-- Selfie Image -->
                 <div class="form-group">
-                    <label for="selfie_image" class="form-label">Selfie (Optional)</label>
+                    <label for="selfie_image" class="form-label">Selfie <span style="color: #dc2626;">*</span></label>
                     <input 
                         id="selfie_image" 
                         class="form-input" 
                         type="file" 
                         name="selfie_image" 
                         accept="image/jpeg,image/png,image/jpg"
+                        required
                     />
-                    <small style="color: #6b7280; font-size: 12px; margin-top: 4px; display: block;">Max size: 10MB. Formats: JPG, PNG</small>
+                    <small style="color: #6b7280; font-size: 12px; margin-top: 4px; display: block;">Required. Max size: 10MB. Formats: JPG, PNG</small>
                     @error('selfie_image')
                         <div class="error-message">{{ $message }}</div>
                     @enderror

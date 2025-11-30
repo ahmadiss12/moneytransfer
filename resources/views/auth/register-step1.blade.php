@@ -157,16 +157,21 @@
 
                 <!-- Phone -->
                 <div class="form-group">
-                    <label for="phone" class="form-label">Phone Number</label>
+                    <label for="phone_number" class="form-label">Phone Number</label>
                     <input 
-                        id="phone" 
+                        id="phone_number" 
                         class="form-input" 
                         type="text" 
-                        name="phone" 
-                        value="{{ old('phone') }}" 
+                        name="phone_number" 
+                        value="{{ old('phone_number') }}" 
                         required 
                         placeholder="+961 3 123 456"
+                        pattern="\+961[0-9\s]+"
                     />
+                    <small style="color: #6b7280; font-size: 12px; margin-top: 4px; display: block;">Must start with +961</small>
+                    @error('phone_number')
+                        <div class="error-message">{{ $message }}</div>
+                    @enderror
                     @error('phone')
                         <div class="error-message">{{ $message }}</div>
                     @enderror
