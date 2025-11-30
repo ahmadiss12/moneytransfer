@@ -12,34 +12,43 @@ class UserRequest extends Model
      * @var array<int, string>
      */
     protected $fillable = [
+        // Step 1 fields
         'account_type',
         'first_name',
         'last_name',
-        'gender',
         'email',
         'phone',
+        'password',
+        
+        // Email verification fields
+        'email_verified',
+        'email_verification_token',
+        'email_verification_expires',
+        'status',
+        
+        // Step 2 - KYC fields
+        'gender',
         'dob',
         'city',
         'country',
+        'address',
+        'proof_of_address_path',
         'id_type',
         'id_number',
         'id_front_path',
         'id_back_path',
         'selfie_path',
+        
+        // Agent-only fields
         'store_name',
-        'address',
         'latitude',
         'longitude',
-        'owner_id_type',
-        'owner_id_number',
-        'owner_id_front_path',
-        'owner_id_back_path',
         'working_hours_start',
         'working_hours_end',
         'commission_rate',
-        'status',
+        
+        // Admin fields
         'admin_notes',
-        'password',
     ];
 
     /**
@@ -53,6 +62,8 @@ class UserRequest extends Model
             'dob' => 'date',
             'working_hours_start' => 'datetime',
             'working_hours_end' => 'datetime',
+            'email_verification_expires' => 'datetime',
+            'email_verified' => 'boolean',
             'commission_rate' => 'decimal:2',
             'latitude' => 'decimal:8',
             'longitude' => 'decimal:8',

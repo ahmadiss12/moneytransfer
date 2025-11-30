@@ -57,18 +57,24 @@ class Handler extends ExceptionHandler
      */
     public function render($request, Throwable $e)
     {
-        // JSON/API responses
-        if ($request->expectsJson()) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'An unexpected error occurred. It has been logged.',
-            ], 500);
-        }
+        // COMMENTED OUT TO SEE LARAVEL DEFAULT ERROR PAGE WITH STACK TRACE
+        // When APP_DEBUG=true, Laravel will show full error details
+        
+        // // JSON/API responses
+        // if ($request->expectsJson()) {
+        //     return response()->json([
+        //         'status' => 'error',
+        //         'message' => 'An unexpected error occurred. It has been logged.',
+        //     ], 500);
+        // }
 
-        // Web pages - show friendly error message
-        return response()->view('errors.general', [
-            'message' => 'Something went wrong. Our team is working on it.',
-        ], 500);
+        // // Web pages - show friendly error message
+        // return response()->view('errors.general', [
+        //     'message' => 'Something went wrong. Our team is working on it.',
+        // ], 500);
+
+        // Let Laravel handle the error display (will show stack trace when APP_DEBUG=true)
+        return parent::render($request, $e);
     }
 }
 

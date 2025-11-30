@@ -25,6 +25,7 @@ class User extends Authenticatable
         'dob',
         'city',
         'country',
+        'address',
         'id_type',
         'id_number',
         'id_front_path',

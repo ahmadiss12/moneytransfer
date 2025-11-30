@@ -47,7 +47,7 @@ class LoginRequest extends FormRequest
         $pendingRequest = UserRequest::where(function($query) use ($email) {
             $query->where('email', $email)
                   ->orWhere('phone', $email); // Also check phone in case user tries to login with phone
-        })->where('status', 'pending')->first();
+        })->whereIn('status', ['email_pending', 'kyc_pending', 'pending_admin_approval'])->first();
 
         if ($pendingRequest) {
             RateLimiter::hit($this->throttleKey());

@@ -83,6 +83,23 @@
                 </div>
             @endif
 
+            <!-- Validation Error Alert -->
+            @if ($errors->any())
+                <div class="alert alert-error" style="background-color: #fee2e2; border: 1px solid #fca5a5; color: #dc2626; padding: 16px; border-radius: 8px; margin-bottom: 20px; display: flex; align-items: start; gap: 12px;">
+                    <svg style="width: 20px; height: 20px; flex-shrink: 0; margin-top: 2px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <div style="flex: 1;">
+                        <div style="font-weight: 600; margin-bottom: 8px;">Please fix the following errors:</div>
+                        <ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+                            @foreach ($errors->all() as $error)
+                                <li style="margin-bottom: 4px;">{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+            @endif
+
             <!-- Welcome Message -->
             <div class="welcome-container">
                 <h2 class="welcome-title">Welcome Back</h2>
@@ -170,7 +187,7 @@
                 <div class="link-section">
                     <p class="link-text">
                         Don't have an account?
-                        <a href="{{ route('register.phone') }}" class="create-account-link">
+                        <a href="{{ route('register') }}" class="create-account-link">
                             Create account
                         </a>
                     </p>
@@ -191,6 +208,20 @@
     </div>
 
     <script>
+        // Auto-scroll to error alert if present
+        document.addEventListener('DOMContentLoaded', function() {
+            const errorAlert = document.querySelector('.alert-error');
+            if (errorAlert) {
+                errorAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                // Add fade-in animation
+                errorAlert.style.opacity = '0';
+                errorAlert.style.transition = 'opacity 0.3s ease-in';
+                setTimeout(() => {
+                    errorAlert.style.opacity = '1';
+                }, 10);
+            }
+        });
+
         document.getElementById('loginForm').addEventListener('submit', function(e) {
             const button = document.getElementById('signInButton');
             const buttonText = document.getElementById('buttonText');
