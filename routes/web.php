@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SecureFileController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -41,6 +42,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    
+    // Secure file preview route - accessible by all authenticated users (admins, agents, users)
+    Route::get('/secure-file/{path}', [SecureFileController::class, 'show'])
+        ->where('path', '.*')
+        ->name('secure.file');
 });
 
 require __DIR__.'/auth.php';

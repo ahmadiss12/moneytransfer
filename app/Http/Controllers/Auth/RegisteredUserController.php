@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\UserRequest;
+use App\Services\SecureUploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -50,9 +51,9 @@ class RegisteredUserController extends Controller
                 'working_hours_end' => ['required', 'date_format:H:i'],
                 'owner_id_type' => ['required', 'in:national_id,passport'],
                 'owner_id_number' => ['required', 'string', 'max:255'],
-                'owner_id_front_image' => ['required', 'file', 'image', 'max:5120'],
-                'owner_id_back_image' => ['nullable', 'file', 'image', 'max:5120'],
-                'agent_selfie_image' => ['required', 'file', 'image', 'max:5120'],
+                'owner_id_front_image' => ['required', 'image', 'mimes:jpeg,png,jpg', 'max:10240'],
+                'owner_id_back_image' => ['nullable', 'image', 'mimes:jpeg,png,jpg', 'max:10240'],
+                'agent_selfie_image' => ['required', 'image', 'mimes:jpeg,png,jpg', 'max:10240'],
                 'agent_password' => ['required', 'confirmed', Rules\Password::defaults()],
             ]);
             
@@ -91,16 +92,28 @@ class RegisteredUserController extends Controller
             
             // Handle owner ID front image upload (use as both agent ID and owner ID)
             if ($request->hasFile('owner_id_front_image')) {
-                $path = $request->file('owner_id_front_image')->store('user_requests/id_documents', 'public');
-                $userRequestData['id_front_path'] = $path; // Required by database
-                $userRequestData['owner_id_front_path'] = $path;
+                try {
+                    $path = SecureUploadService::upload($request->file('owner_id_front_image'), 'id_documents');
+                    $userRequestData['id_front_path'] = $path; // Required by database
+                    $userRequestData['owner_id_front_path'] = $path;
+                } catch (\Exception $e) {
+                    return redirect()->back()
+                        ->withInput()
+                        ->withErrors(['owner_id_front_image' => $e->getMessage()]);
+                }
             }
             
             // Handle owner ID back image upload (if national_id)
             if ($request->hasFile('owner_id_back_image')) {
-                $path = $request->file('owner_id_back_image')->store('user_requests/id_documents', 'public');
-                $userRequestData['id_back_path'] = $path; // Required by database if national_id
-                $userRequestData['owner_id_back_path'] = $path;
+                try {
+                    $path = SecureUploadService::upload($request->file('owner_id_back_image'), 'id_documents');
+                    $userRequestData['id_back_path'] = $path; // Required by database if national_id
+                    $userRequestData['owner_id_back_path'] = $path;
+                } catch (\Exception $e) {
+                    return redirect()->back()
+                        ->withInput()
+                        ->withErrors(['owner_id_back_image' => $e->getMessage()]);
+                }
             } elseif ($validated['owner_id_type'] === 'passport') {
                 $userRequestData['id_back_path'] = null;
                 $userRequestData['owner_id_back_path'] = null;
@@ -108,8 +121,14 @@ class RegisteredUserController extends Controller
             
             // Handle selfie image upload
             if ($request->hasFile('agent_selfie_image')) {
-                $path = $request->file('agent_selfie_image')->store('user_requests/selfies', 'public');
-                $userRequestData['selfie_path'] = $path;
+                try {
+                    $path = SecureUploadService::upload($request->file('agent_selfie_image'), 'selfies');
+                    $userRequestData['selfie_path'] = $path;
+                } catch (\Exception $e) {
+                    return redirect()->back()
+                        ->withInput()
+                        ->withErrors(['agent_selfie_image' => $e->getMessage()]);
+                }
             }
         } else {
             // User account validation
@@ -124,9 +143,9 @@ class RegisteredUserController extends Controller
                 'city' => ['required', 'string', 'max:100'],
                 'id_document_type' => ['required', 'in:national_id,passport'],
                 'id_document_number' => ['required', 'string', 'max:255'],
-                'id_front_image' => ['required', 'file', 'image', 'max:5120'],
-                'id_back_image' => ['nullable', 'file', 'image', 'max:5120'],
-                'selfie_image' => ['nullable', 'file', 'image', 'max:5120'],
+                'id_front_image' => ['required', 'image', 'mimes:jpeg,png,jpg', 'max:10240'],
+                'id_back_image' => ['nullable', 'image', 'mimes:jpeg,png,jpg', 'max:10240'],
+                'selfie_image' => ['nullable', 'image', 'mimes:jpeg,png,jpg', 'max:10240'],
                 'password' => ['required', 'confirmed', Rules\Password::defaults()],
             ]);
             
@@ -155,22 +174,40 @@ class RegisteredUserController extends Controller
             
             // Handle ID front image upload
             if ($request->hasFile('id_front_image')) {
-                $path = $request->file('id_front_image')->store('user_requests/id_documents', 'public');
-                $userRequestData['id_front_path'] = $path;
+                try {
+                    $path = SecureUploadService::upload($request->file('id_front_image'), 'id_documents');
+                    $userRequestData['id_front_path'] = $path;
+                } catch (\Exception $e) {
+                    return redirect()->back()
+                        ->withInput()
+                        ->withErrors(['id_front_image' => $e->getMessage()]);
+                }
             }
             
             // Handle ID back image upload (if national_id)
             if ($request->hasFile('id_back_image')) {
-                $path = $request->file('id_back_image')->store('user_requests/id_documents', 'public');
-                $userRequestData['id_back_path'] = $path;
+                try {
+                    $path = SecureUploadService::upload($request->file('id_back_image'), 'id_documents');
+                    $userRequestData['id_back_path'] = $path;
+                } catch (\Exception $e) {
+                    return redirect()->back()
+                        ->withInput()
+                        ->withErrors(['id_back_image' => $e->getMessage()]);
+                }
             } elseif ($validated['id_document_type'] === 'passport') {
                 $userRequestData['id_back_path'] = null;
             }
             
             // Handle selfie image upload
             if ($request->hasFile('selfie_image')) {
-                $path = $request->file('selfie_image')->store('user_requests/selfies', 'public');
-                $userRequestData['selfie_path'] = $path;
+                try {
+                    $path = SecureUploadService::upload($request->file('selfie_image'), 'selfies');
+                    $userRequestData['selfie_path'] = $path;
+                } catch (\Exception $e) {
+                    return redirect()->back()
+                        ->withInput()
+                        ->withErrors(['selfie_image' => $e->getMessage()]);
+                }
             }
         }
         
