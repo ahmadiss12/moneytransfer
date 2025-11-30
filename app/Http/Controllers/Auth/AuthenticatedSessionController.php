@@ -27,6 +27,7 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
 
         $request->session()->regenerate();
+        session(['last_activity_time' => time()]);
 
         $user = Auth::user();
 
