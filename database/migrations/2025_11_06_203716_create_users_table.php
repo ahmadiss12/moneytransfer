@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// Creates the users table with roles, phone verification, social authentication, and account management features, plus password_reset_tokens and sessions tables.
+// Creates the users table with roles, social authentication, and account management features, plus password_reset_tokens and sessions tables.
 return new class extends Migration
 {
     /**
@@ -14,25 +14,30 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name', 255);
-            $table->string('email', 255)->unique();
+            $table->string('first_name', 255);
+            $table->string('last_name', 255);
+            $table->enum('gender', ['male', 'female']);
+            $table->string('email', 255)->nullable()->unique();
+            $table->string('phone', 20)->unique();
             $table->string('password', 255);
+            $table->date('dob');
+            $table->string('city', 100);
+            $table->string('country', 100)->default('Lebanon');
+            $table->enum('id_type', ['national_id', 'passport']);
+            $table->string('id_number', 255);
+            $table->string('id_front_path', 500);
+            $table->string('id_back_path', 500)->nullable();
+            $table->string('selfie_path', 500)->nullable();
             $table->enum('role', ['admin', 'user', 'agent'])->default('user')->index();
-            $table->string('phone', 20)->nullable();
-            $table->boolean('phone_verified')->default(false);
-            // Social auth
-            $table->string('social_id', 255)->nullable();
-            $table->string('social_provider', 50)->nullable();
+            $table->enum('status', ['active', 'blocked'])->default('active')->index();
             // Email verification 
             $table->timestamp('email_verified_at')->nullable(); 
-            // Account status
-            $table->boolean('is_active')->default(true)->index();
             // Timestamps
             $table->timestamp('last_login_at')->nullable();
             $table->rememberToken();
             $table->timestamps();
             // Indexes
-            $table->index(['email', 'is_active']);
+            $table->index(['email', 'status']);
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {

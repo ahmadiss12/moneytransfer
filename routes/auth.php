@@ -7,20 +7,25 @@ use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Http\Controllers\Auth\PhoneVerificationController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
-    Route::get('register/phone', function () {
-        return view('auth.phone-verify');
-    })->name('register.phone');
-    
+    // Phone verification step (UI only, no backend logic)
+    Route::get('register/phone', [PhoneVerificationController::class, 'showPhoneForm'])->name('register.phone');
+    Route::post('register/phone', [PhoneVerificationController::class, 'submitPhone']);
+
     Route::get('register', function () {
         return view('auth.register');
     })->name('register');
 
-    Route::post('register', [RegisteredUserController::class, 'store']);
+    Route::post('register', [RegisteredUserController::class, 'store'])->name('register.store');
+
+    Route::get('request-submitted', function () {
+        return view('auth.request-submitted');
+    })->name('request-submitted');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');

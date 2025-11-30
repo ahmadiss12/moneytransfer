@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\UserRequest;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -40,6 +41,21 @@ class LoginRequest extends FormRequest
     public function authenticate(): void
     {
         $this->ensureIsNotRateLimited();
+
+        // Check if email or phone exists in user_requests with pending status
+        $email = $this->input('email');
+        $pendingRequest = UserRequest::where(function($query) use ($email) {
+            $query->where('email', $email)
+                  ->orWhere('phone', $email); // Also check phone in case user tries to login with phone
+        })->where('status', 'pending')->first();
+
+        if ($pendingRequest) {
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => 'Your registration is still pending admin approval.',
+            ]);
+        }
 
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());

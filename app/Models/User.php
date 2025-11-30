@@ -5,11 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasFactory, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -17,15 +16,22 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $fillable = [
-        'name',
+        'first_name',
+        'last_name',
+        'gender',
         'email',
-        'password',
-        'role',
         'phone',
-        'phone_verified',
-        'social_id',
-        'social_provider',
-        'is_active',
+        'password',
+        'dob',
+        'city',
+        'country',
+        'id_type',
+        'id_number',
+        'id_front_path',
+        'id_back_path',
+        'selfie_path',
+        'role',
+        'status',
     ];
 
     /**
@@ -48,8 +54,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
-            'phone_verified' => 'boolean',
-            'is_active' => 'boolean',
+            'dob' => 'date',
             'password' => 'hashed',
         ];
     }
@@ -75,10 +80,10 @@ class User extends Authenticatable
         return $this->hasMany(Beneficiary::class);
     }
 
-    public function bankAccounts()
-    {
-        return $this->hasMany(BankAccount::class);
-    }
+    // public function bankAccounts()
+    // {
+    //     return $this->hasMany(BankAccount::class);
+    // }
 
     public function reviews()
     {

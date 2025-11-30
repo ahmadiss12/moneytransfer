@@ -109,7 +109,7 @@
                 </div>
             </div>
 
-            <form id="registerForm" method="POST" action="{{ route('register') }}" enctype="multipart/form-data">
+            <form id="registerForm" method="POST" action="{{ route('register.store') }}" enctype="multipart/form-data">
         @csrf
                 <input type="hidden" name="account_type" id="account_type" value="user">
 
@@ -143,17 +143,31 @@
                             required 
                             placeholder="Doe"
                         />
-        </div>
+                    </div>
 
-        <!-- Email Address -->
+                    <!-- Gender -->
                     <div class="form-group">
-                        <label for="email" class="form-label">Email Address</label>
+                        <label class="form-label">Gender</label>
+                        <div style="display: flex; gap: 1rem;">
+                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                                <input type="radio" name="gender" value="male" required>
+                                <span>Male</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                                <input type="radio" name="gender" value="female" required>
+                                <span>Female</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Email Address -->
+                    <div class="form-group">
+                        <label for="email" class="form-label">Email Address <span class="optional-text">(Optional)</span></label>
                         <input 
                             id="email" 
                             class="form-input" 
                             type="email" 
                             name="email" 
-                            required 
                             placeholder="john@example.com"
                         />
                     </div>
@@ -162,13 +176,11 @@
                     <div class="form-group">
                         <label for="phone_number" class="form-label">Phone Number</label>
                         <div class="phone-input-container">
-                            <select class="country-code-select" disabled>
-                                <option value="+961" selected>🇱🇧 +961</option>
-                            </select>
+                            <span class="country-code-prefix">+961</span>
                             <input 
                                 id="phone_number" 
                                 class="form-input phone-input" 
-                                type="tel" 
+                                type="text" 
                                 name="phone_number" 
                                 required 
                                 placeholder="3 123 456"
@@ -176,42 +188,26 @@
                                 maxlength="10"
                             />
                         </div>
+                        <input type="hidden" name="phone_full" id="phone_full" value="">
+                        <small class="phone-format-hint">Phone number must start with +961</small>
                     </div>
 
                     <!-- Date of Birth -->
                     <div class="form-group">
-                        <label for="date_of_birth" class="form-label">Date of Birth</label>
+                        <label for="dob" class="form-label">Date of Birth</label>
                         <input 
-                            id="date_of_birth" 
+                            id="dob" 
                             class="form-input" 
                             type="date" 
-                            name="date_of_birth" 
+                            name="dob" 
                             required 
-                            max="{{ date('Y-m-d', strtotime('-18 years')) }}"
+                            max="{{ now()->subYears(18)->format('Y-m-d') }}"
                         />
                         <small>Must be 18 years or older</small>
                     </div>
 
-                    <!-- Country -->
-                    <div class="form-group">
-                        <label for="country" class="form-label">Country</label>
-                        <select 
-                            id="country" 
-                            class="form-input select-input" 
-                            name="country"
-                            required
-                        >
-                            <option value="">Select Country</option>
-                            <option value="Lebanon" selected>Lebanon</option>
-                            <option value="United States">United States</option>
-                            <option value="United Kingdom">United Kingdom</option>
-                            <option value="Canada">Canada</option>
-                            <option value="France">France</option>
-                            <option value="Germany">Germany</option>
-                            <option value="United Arab Emirates">United Arab Emirates</option>
-                            <option value="Saudi Arabia">Saudi Arabia</option>
-                        </select>
-                    </div>
+                    <!-- Country (hidden, auto-filled) -->
+                    <input type="hidden" name="country" value="Lebanon">
 
                     <!-- City -->
                     <div class="form-group">
@@ -272,7 +268,7 @@
                         <label for="store_name" class="form-label">Store Name</label>
                         <input 
                             id="store_name" 
-                            class="form-input" 
+                            class="form-input agent-required" 
                             type="text" 
                             name="store_name" 
                             placeholder="My Money Transfer Store"
@@ -281,30 +277,58 @@
                         <small>Public name of your agent location</small>
                     </div>
 
-                    <!-- Owner Full Name -->
+                    <!-- First Name -->
                     <div class="form-group">
-                        <label for="owner_full_name" class="form-label">Owner Full Name</label>
+                        <label for="agent_first_name" class="form-label">First Name</label>
                         <input 
-                            id="owner_full_name" 
-                            class="form-input" 
+                            id="agent_first_name" 
+                            class="form-input agent-required" 
                             type="text" 
-                            name="owner_full_name" 
-                            placeholder="John Doe"
+                            name="agent_first_name" 
+                            placeholder="John"
                             required
                         />
-                        <small>Legal representative name</small>
+                        <small>Owner's first name</small>
+                    </div>
+
+                    <!-- Last Name -->
+                    <div class="form-group">
+                        <label for="agent_last_name" class="form-label">Last Name</label>
+                        <input 
+                            id="agent_last_name" 
+                            class="form-input agent-required" 
+                            type="text" 
+                            name="agent_last_name" 
+                            placeholder="Doe"
+                            required
+                        />
+                        <small>Owner's last name</small>
+                    </div>
+
+                    <!-- Gender -->
+                    <div class="form-group">
+                        <label class="form-label">Gender</label>
+                        <div style="display: flex; gap: 1rem;">
+                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                                <input type="radio" name="gender" value="male" class="agent-required" required>
+                                <span>Male</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                                <input type="radio" name="gender" value="female" class="agent-required" required>
+                                <span>Female</span>
+                            </label>
+                        </div>
                     </div>
 
                     <!-- Email Address -->
                     <div class="form-group">
-                        <label for="agent_email" class="form-label">Email Address</label>
+                        <label for="agent_email" class="form-label">Email Address <span class="optional-text">(Optional)</span></label>
                         <input 
                             id="agent_email" 
                             class="form-input" 
                             type="email" 
                             name="agent_email" 
                             placeholder="john@example.com"
-                            required
                         />
                     </div>
 
@@ -312,13 +336,11 @@
                     <div class="form-group form-group-full-width">
                         <label for="agent_phone_number" class="form-label">Phone Number</label>
                         <div class="phone-input-container">
-                            <select class="country-code-select" disabled>
-                                <option value="+961" selected>🇱🇧 +961</option>
-                            </select>
+                            <span class="country-code-prefix">+961</span>
                             <input 
                                 id="agent_phone_number" 
-                                class="form-input phone-input" 
-                                type="tel" 
+                                class="form-input phone-input agent-required" 
+                                type="text" 
                                 name="agent_phone_number" 
                                 placeholder="3 123 456"
                                 pattern="[0-9\s]{6,10}"
@@ -326,20 +348,22 @@
                                 required
                             />
                         </div>
+                        <input type="hidden" name="agent_phone_full" id="agent_phone_full" value="">
+                        <small class="phone-format-hint">Phone number must start with +961</small>
                     </div>
 
-                    <!-- Business Registration Number -->
-                    <div class="form-group form-group-full-width">
-                        <label for="business_registration_number" class="form-label">Business Registration Number</label>
+                    <!-- Date of Birth -->
+                    <div class="form-group">
+                        <label for="agent_dob" class="form-label">Date of Birth</label>
                         <input 
-                            id="business_registration_number" 
-                            class="form-input" 
-                            type="text" 
-                            name="business_registration_number" 
-                            placeholder="Enter official license ID"
-                            required
+                            id="agent_dob" 
+                            class="form-input agent-required" 
+                            type="date" 
+                            name="agent_dob" 
+                            required 
+                            max="{{ now()->subYears(18)->format('Y-m-d') }}"
                         />
-                        <small>Official business license or registration number</small>
+                        <small>Must be 18 years or older</small>
                     </div>
 
                     <!-- Address -->
@@ -347,9 +371,9 @@
                         <label for="agent_address" class="form-label">Business Address</label>
                         <input 
                             id="agent_address" 
-                            class="form-input" 
+                            class="form-input agent-required" 
                             type="text" 
-                            name="agent_address" 
+                            name="address" 
                             placeholder="123 Main Street"
                             required
                         />
@@ -360,7 +384,7 @@
                         <label for="agent_city" class="form-label">City</label>
                         <input 
                             id="agent_city" 
-                            class="form-input" 
+                            class="form-input agent-required" 
                             type="text" 
                             name="agent_city" 
                             placeholder="Beirut"
@@ -368,26 +392,8 @@
                         />
                     </div>
 
-                    <!-- Country -->
-                    <div class="form-group">
-                        <label for="agent_country" class="form-label">Country</label>
-                        <select 
-                            id="agent_country" 
-                            class="form-input select-input" 
-                            name="agent_country"
-                            required
-                        >
-                            <option value="">Select Country</option>
-                            <option value="Lebanon" selected>Lebanon</option>
-                            <option value="United States">United States</option>
-                            <option value="United Kingdom">United Kingdom</option>
-                            <option value="Canada">Canada</option>
-                            <option value="France">France</option>
-                            <option value="Germany">Germany</option>
-                            <option value="United Arab Emirates">United Arab Emirates</option>
-                            <option value="Saudi Arabia">Saudi Arabia</option>
-                        </select>
-                    </div>
+                    <!-- Country (hidden, auto-filled, always Lebanon) -->
+                    <input type="hidden" name="agent_country" value="Lebanon">
 
                     <!-- Location Coordinates -->
                     <div class="form-group form-group-full-width">
@@ -397,22 +403,24 @@
                                 <label for="latitude" class="form-label coordinate-label">Latitude</label>
                                 <input 
                                     id="latitude" 
-                                    class="form-input" 
+                                    class="form-input agent-required" 
                                     type="number" 
                                     step="any"
                                     name="latitude" 
                                     placeholder="33.8547"
+                                    required
                                 />
                             </div>
                             <div class="coordinate-field">
                                 <label for="longitude" class="form-label coordinate-label">Longitude</label>
                                 <input 
                                     id="longitude" 
-                                    class="form-input" 
+                                    class="form-input agent-required" 
                                     type="number" 
                                     step="any"
                                     name="longitude" 
                                     placeholder="35.8623"
+                                    required
                                 />
                             </div>
                         </div>
@@ -427,7 +435,7 @@
                                 <label for="working_hours_start" class="form-label working-hours-label">Start Time</label>
                                 <input 
                                     id="working_hours_start" 
-                                    class="form-input" 
+                                    class="form-input agent-required" 
                                     type="time" 
                                     name="working_hours_start" 
                                     value="09:00"
@@ -438,7 +446,7 @@
                                 <label for="working_hours_end" class="form-label working-hours-label">End Time</label>
                                 <input 
                                     id="working_hours_end" 
-                                    class="form-input" 
+                                    class="form-input agent-required" 
                                     type="time" 
                                     name="working_hours_end" 
                                     value="18:00"
@@ -448,36 +456,89 @@
                         </div>
                     </div>
 
-                    <!-- Commission Rate -->
-                    <div class="form-group">
-                        <label for="commission_rate" class="form-label">Commission Rate (%)</label>
+                    <!-- Commission Rate (readonly, always 2.5%) -->
+                    <div class="form-group form-group-full-width">
+                        <label for="commission_rate_display" class="form-label">Commission Rate</label>
                         <input 
-                            id="commission_rate" 
+                            id="commission_rate_display" 
                             class="form-input" 
-                            type="number" 
-                            step="0.01"
-                            min="0"
-                            max="100"
-                            name="commission_rate" 
-                            placeholder="2.50"
-                            value="2.50"
-                            required
+                            type="text" 
+                            value="2.5%"
+                            readonly
+                            style="background-color: #f3f4f6; cursor: not-allowed;"
                         />
-                        <small>Default commission rate percentage</small>
+                        <input type="hidden" name="commission_rate" value="2.5">
+                        <small>Fixed commission rate for all agents</small>
                     </div>
 
-                    <!-- Owner ID Image -->
+                    <!-- Owner ID Document Type -->
                     <div class="form-group form-group-full-width">
-                        <label for="owner_id_image" class="form-label">Owner ID Document</label>
+                        <label for="owner_id_type" class="form-label">Owner ID Document Type</label>
+                        <select 
+                            id="owner_id_type" 
+                            class="form-input select-input agent-required" 
+                            name="owner_id_type"
+                            required
+                            onchange="toggleOwnerIdDocumentFields()"
+                        >
+                            <option value="">Select Document Type</option>
+                            <option value="national_id">National ID</option>
+                            <option value="passport">Passport</option>
+                        </select>
+                    </div>
+
+                    <!-- Owner ID Document Number -->
+                    <div class="form-group form-group-full-width">
+                        <label for="owner_id_number" class="form-label">Owner Document Number</label>
                         <input 
-                            id="owner_id_image" 
-                            class="form-input" 
+                            id="owner_id_number" 
+                            class="form-input agent-required" 
+                            type="text" 
+                            name="owner_id_number" 
+                            placeholder="Enter document number"
+                            required
+                        />
+                    </div>
+
+                    <!-- Owner ID Front Image -->
+                    <div class="form-group form-group-full-width">
+                        <label for="owner_id_front_image" class="form-label">Owner ID Front Image</label>
+                        <input 
+                            id="owner_id_front_image" 
+                            class="form-input agent-required" 
                             type="file" 
-                            name="owner_id_image" 
+                            name="owner_id_front_image" 
                             accept="image/*"
                             required
                         />
-                        <small>Upload owner's ID document (front and back)</small>
+                        <small id="ownerIdFrontHint">Upload front of owner's ID document</small>
+                    </div>
+
+                    <!-- Owner ID Back Image (only for Lebanese ID) -->
+                    <div class="form-group form-group-full-width" id="ownerIdBackImageGroup" style="display: none;">
+                        <label for="owner_id_back_image" class="form-label">Owner ID Back Image</label>
+                        <input 
+                            id="owner_id_back_image" 
+                            class="form-input agent-required" 
+                            type="file" 
+                            name="owner_id_back_image" 
+                            accept="image/*"
+                        />
+                        <small>Upload back of owner's National ID</small>
+                    </div>
+
+                    <!-- Selfie Image -->
+                    <div class="form-group form-group-full-width">
+                        <label for="agent_selfie_image" class="form-label">Selfie Photo</label>
+                        <input 
+                            id="agent_selfie_image" 
+                            class="form-input agent-required" 
+                            type="file" 
+                            name="agent_selfie_image" 
+                            accept="image/*"
+                            required
+                        />
+                        <small>Take a clear selfie for face verification</small>
                     </div>
 
                     <!-- Password -->
@@ -485,7 +546,7 @@
                         <label for="agent_password" class="form-label">Password</label>
                         <input 
                             id="agent_password" 
-                            class="form-input" 
+                            class="form-input agent-required" 
                             type="password" 
                             name="agent_password" 
                             placeholder="••••••••"
@@ -498,7 +559,7 @@
                         <label for="agent_password_confirmation" class="form-label">Confirm Password</label>
                         <input 
                             id="agent_password_confirmation" 
-                            class="form-input" 
+                            class="form-input agent-required" 
                             type="password" 
                             name="agent_password_confirmation" 
                             placeholder="••••••••"
@@ -509,8 +570,8 @@
                 </div>
                 <!-- End Scrollable Form Container -->
 
-                <!-- KYC Verification Section -->
-                <div class="kyc-section">
+                <!-- KYC Verification Section (User Account Only) -->
+                <div class="kyc-section" id="userKycSection">
                     <h3>Identity Verification (KYC)</h3>
                     
                     <!-- ID Document Type -->
@@ -518,41 +579,55 @@
                         <label for="id_document_type" class="form-label">ID Document Type</label>
                         <select 
                             id="id_document_type" 
-                            class="form-input select-input" 
+                            class="form-input select-input user-required" 
                             name="id_document_type"
                             required
+                            onchange="toggleIdDocumentFields()"
                         >
                             <option value="">Select Document Type</option>
-                            <option value="ID">National ID</option>
+                            <option value="national_id">National ID</option>
                             <option value="passport">Passport</option>
                         </select>
                     </div>
 
                     <!-- ID Document Number -->
                     <div class="form-group">
-                        <label for="id_document_number" class="form-label">ID Document Number</label>
+                        <label for="id_document_number" class="form-label">Document Number</label>
                         <input 
                             id="id_document_number" 
-                            class="form-input" 
+                            class="form-input user-required" 
                             type="text" 
                             name="id_document_number" 
-                            required 
                             placeholder="Enter document number"
+                            required
                         />
                     </div>
 
-                    <!-- ID Document Image -->
+                    <!-- ID Front Image -->
                     <div class="form-group">
-                        <label for="id_document_image" class="form-label">ID Document Image</label>
+                        <label for="id_front_image" class="form-label">ID Front Image</label>
                         <input 
-                            id="id_document_image" 
-                            class="form-input" 
+                            id="id_front_image" 
+                            class="form-input user-required" 
                             type="file" 
-                            name="id_document_image" 
+                            name="id_front_image" 
                             accept="image/*"
                             required
                         />
-                        <small>Upload front and back of your ID document</small>
+                        <small id="idFrontHint">Upload front of your ID document</small>
+                    </div>
+
+                    <!-- ID Back Image (only for Lebanese ID) -->
+                    <div class="form-group" id="idBackImageGroup" style="display: none;">
+                        <label for="id_back_image" class="form-label">ID Back Image</label>
+                        <input 
+                            id="id_back_image" 
+                            class="form-input user-required" 
+                            type="file" 
+                            name="id_back_image" 
+                            accept="image/*"
+                        />
+                        <small>Upload back of your National ID</small>
                     </div>
 
                     <!-- Selfie Image -->
@@ -564,7 +639,6 @@
                             type="file" 
                             name="selfie_image" 
                             accept="image/*"
-                            required
                         />
                         <small>Take a clear selfie for face verification</small>
                     </div>
@@ -647,28 +721,32 @@
                 // Set account type value
                 accountTypeInput.value = 'user';
                 
-                // Remove required from agent fields
-                agentForm.querySelectorAll('input[required], select[required]').forEach(field => {
+                // Remove required from all agent-required fields and all agent form fields
+                document.querySelectorAll('.agent-required').forEach(field => {
                     field.removeAttribute('required');
-                });
-                
-                // Add required to user fields (except optional ones)
-                userForm.querySelectorAll('input, select').forEach(field => {
-                    if (field.name && field.name !== 'address' && field.type !== 'file' && field.type !== 'submit' && field.type !== 'button') {
-                        if (field.name === 'first_name' || field.name === 'last_name' || field.name === 'email' || 
-                            field.name === 'phone_number' || field.name === 'date_of_birth' || field.name === 'country' || 
-                            field.name === 'city' || field.name === 'password' || field.name === 'password_confirmation') {
-                            field.setAttribute('required', 'required');
-                        }
+                    if (field.type !== 'hidden') {
+                        field.setAttribute('disabled', 'disabled');
                     }
                 });
-                
-                // Add required to KYC fields
-                if (kycSection) {
-                    kycSection.querySelectorAll('input[required], select[required]').forEach(field => {
-                        field.setAttribute('required', 'required');
+                // Also remove required from all fields in agent form
+                if (agentForm) {
+                    agentForm.querySelectorAll('input[required], select[required]').forEach(field => {
+                        field.removeAttribute('required');
                     });
                 }
+                
+                // Add required to all user-required fields and enable them
+                document.querySelectorAll('.user-required').forEach(field => {
+                    field.setAttribute('required', 'required');
+                    field.removeAttribute('disabled');
+                });
+                
+                // Enable user form fields
+                userForm.querySelectorAll('input, select, textarea').forEach(field => {
+                    if (field.type !== 'hidden' && !field.classList.contains('agent-required')) {
+                        field.removeAttribute('disabled');
+                    }
+                });
                 
             } else if (type === 'agent') {
                 // Agent account selected
@@ -690,28 +768,143 @@
                 // Set account type value
                 accountTypeInput.value = 'agent';
                 
-                // Remove required from user fields (including KYC)
-                userForm.querySelectorAll('input[required], select[required]').forEach(field => {
+                // Remove required from all user-required fields and all user form fields
+                document.querySelectorAll('.user-required').forEach(field => {
                     field.removeAttribute('required');
+                    if (field.type !== 'hidden') {
+                        field.setAttribute('disabled', 'disabled');
+                    }
                 });
+                // Also remove required from all fields in user form and KYC section
+                if (userForm) {
+                    userForm.querySelectorAll('input[required], select[required]').forEach(field => {
+                        field.removeAttribute('required');
+                    });
+                }
                 if (kycSection) {
                     kycSection.querySelectorAll('input[required], select[required]').forEach(field => {
                         field.removeAttribute('required');
                     });
                 }
                 
-                // Add required to agent fields (except optional ones)
-                agentForm.querySelectorAll('input, select').forEach(field => {
-                    if (field.name && field.type !== 'file' && field.type !== 'submit' && field.type !== 'button') {
-                        if (field.name === 'store_name' || field.name === 'owner_full_name' || field.name === 'agent_email' || 
-                            field.name === 'agent_phone_number' || field.name === 'business_registration_number' || 
-                            field.name === 'agent_address' || field.name === 'agent_city' || field.name === 'agent_country' ||
-                            field.name === 'working_hours_start' || field.name === 'working_hours_end' || 
-                            field.name === 'commission_rate' || field.name === 'owner_id_image' ||
-                            field.name === 'agent_password' || field.name === 'agent_password_confirmation') {
-                            field.setAttribute('required', 'required');
-                        }
+                // Add required to all agent-required fields and enable them
+                document.querySelectorAll('.agent-required').forEach(field => {
+                    // Only add required if it's not a radio button (radio buttons need required on the group)
+                    if (field.type !== 'radio') {
+                        field.setAttribute('required', 'required');
                     }
+                    field.removeAttribute('disabled');
+                    field.removeAttribute('hidden');
+                    if (field.type !== 'hidden') {
+                        field.style.display = '';
+                    }
+                });
+                
+                // Handle radio buttons separately - add required to at least one
+                const genderRadios = agentForm.querySelectorAll('input[name="gender"]');
+                genderRadios.forEach(radio => {
+                    radio.setAttribute('required', 'required');
+                    radio.removeAttribute('disabled');
+                });
+                
+                // Enable agent form fields
+                agentForm.querySelectorAll('input, select, textarea').forEach(field => {
+                    if (field.type !== 'hidden' && !field.classList.contains('user-required')) {
+                        field.removeAttribute('disabled');
+                    }
+                });
+            }
+        }
+
+        // Toggle ID document fields based on document type (User Account)
+        function toggleIdDocumentFields() {
+            const idType = document.getElementById('id_document_type').value;
+            const backImageGroup = document.getElementById('idBackImageGroup');
+            const backImageInput = document.getElementById('id_back_image');
+            const frontHint = document.getElementById('idFrontHint');
+            
+            if (idType === 'national_id') {
+                // Show back image field and make it required
+                if (backImageGroup) {
+                    backImageGroup.style.display = 'block';
+                }
+                if (backImageInput) {
+                    backImageInput.setAttribute('required', 'required');
+                }
+                if (frontHint) {
+                    frontHint.textContent = 'Upload front of your National ID';
+                }
+            } else if (idType === 'passport') {
+                // Hide back image field and remove required
+                if (backImageGroup) {
+                    backImageGroup.style.display = 'none';
+                }
+                if (backImageInput) {
+                    backImageInput.removeAttribute('required');
+                    backImageInput.value = '';
+                }
+                if (frontHint) {
+                    frontHint.textContent = 'Upload your passport image';
+                }
+            }
+        }
+
+        // Toggle Owner ID document fields based on document type (Agent Account)
+        function toggleOwnerIdDocumentFields() {
+            const ownerIdType = document.getElementById('owner_id_type').value;
+            const backImageGroup = document.getElementById('ownerIdBackImageGroup');
+            const backImageInput = document.getElementById('owner_id_back_image');
+            const frontHint = document.getElementById('ownerIdFrontHint');
+            
+            if (ownerIdType === 'national_id') {
+                // Show back image field and make it required
+                if (backImageGroup) {
+                    backImageGroup.style.display = 'block';
+                }
+                if (backImageInput) {
+                    backImageInput.setAttribute('required', 'required');
+                }
+                if (frontHint) {
+                    frontHint.textContent = 'Upload front of owner\'s National ID';
+                }
+            } else if (ownerIdType === 'passport') {
+                // Hide back image field and remove required
+                if (backImageGroup) {
+                    backImageGroup.style.display = 'none';
+                }
+                if (backImageInput) {
+                    backImageInput.removeAttribute('required');
+                    backImageInput.value = '';
+                }
+                if (frontHint) {
+                    frontHint.textContent = 'Upload owner\'s passport image';
+                }
+            }
+        }
+
+        // Handle phone number with +961 prefix
+        function handlePhoneNumber() {
+            // User phone number
+            const phoneInput = document.getElementById('phone_number');
+            const phoneFullInput = document.getElementById('phone_full');
+            
+            if (phoneInput && phoneFullInput) {
+                phoneInput.addEventListener('input', function() {
+                    const phoneValue = phoneInput.value.trim();
+                    // Combine +961 with the phone number
+                    phoneFullInput.value = '+961' + phoneValue.replace(/^\+961/, '');
+                });
+            }
+            
+            // Agent phone number
+            const agentPhoneInput = document.getElementById('agent_phone_number');
+            const agentPhoneFullInput = document.getElementById('agent_phone_full');
+            
+            if (agentPhoneInput && agentPhoneFullInput) {
+                agentPhoneInput.addEventListener('input', function() {
+                    const phoneValue = agentPhoneInput.value.trim();
+                    // Combine +961 with the phone number
+                    agentPhoneFullInput.value = '+961' + phoneValue.replace(/^\+961/, '');
                 });
             }
         }
@@ -720,6 +913,9 @@
         document.addEventListener('DOMContentLoaded', function() {
             // Set initial state to user
             selectAccountType('user');
+            
+            // Initialize phone number handler
+            handlePhoneNumber();
             
             // Form submission handler
             const registerForm = document.getElementById('registerForm');
@@ -730,11 +926,73 @@
                     const spinner = document.getElementById('registerSpinner');
                     const accountType = document.getElementById('account_type').value;
                     
+                    // Update phone number with full value before submit (user account)
+                    const phoneInput = document.getElementById('phone_number');
+                    const phoneFullInput = document.getElementById('phone_full');
+                    if (phoneInput && phoneFullInput) {
+                        const phoneValue = phoneInput.value.trim();
+                        phoneFullInput.value = '+961' + phoneValue.replace(/^\+961/, '');
+                        // Update the phone_number field with full value
+                        phoneInput.value = phoneFullInput.value;
+                    }
+                    
+                    // Update agent phone number with full value before submit
+                    const agentPhoneInput = document.getElementById('agent_phone_number');
+                    const agentPhoneFullInput = document.getElementById('agent_phone_full');
+                    if (agentPhoneInput && agentPhoneFullInput) {
+                        const agentPhoneValue = agentPhoneInput.value.trim();
+                        agentPhoneFullInput.value = '+961' + agentPhoneValue.replace(/^\+961/, '');
+                        // Update the agent_phone_number field with full value
+                        agentPhoneInput.value = agentPhoneFullInput.value;
+                    }
+                    
                     // Validate account type is set
                     if (!accountType || (accountType !== 'user' && accountType !== 'agent')) {
                         e.preventDefault();
                         alert('Please select an account type.');
                         return false;
+                    }
+                    
+                    // Ensure visible form fields are enabled before submission
+                    // (Disabled fields are not submitted, so we need visible fields enabled)
+                    const accountTypeValue = document.getElementById('account_type').value;
+                    if (accountTypeValue === 'agent') {
+                        // Enable all agent-required fields
+                        document.querySelectorAll('.agent-required').forEach(field => {
+                            field.removeAttribute('disabled');
+                        });
+                        // Ensure all agent form fields are enabled
+                        const agentForm = document.getElementById('agentFormFields');
+                        if (agentForm) {
+                            agentForm.querySelectorAll('input, select, textarea').forEach(field => {
+                                if (field.type !== 'hidden' && !field.classList.contains('user-required')) {
+                                    field.removeAttribute('disabled');
+                                }
+                            });
+                        }
+                    } else {
+                        // Enable all user-required fields
+                        document.querySelectorAll('.user-required').forEach(field => {
+                            field.removeAttribute('disabled');
+                        });
+                        // Ensure all user form fields are enabled
+                        const userForm = document.getElementById('userFormFields');
+                        if (userForm) {
+                            userForm.querySelectorAll('input, select, textarea').forEach(field => {
+                                if (field.type !== 'hidden' && !field.classList.contains('agent-required')) {
+                                    field.removeAttribute('disabled');
+                                }
+                            });
+                        }
+                        // Also enable KYC section fields
+                        const kycSection = document.querySelector('.kyc-section');
+                        if (kycSection) {
+                            kycSection.querySelectorAll('input, select, textarea').forEach(field => {
+                                if (field.type !== 'hidden') {
+                                    field.removeAttribute('disabled');
+                                }
+                            });
+                        }
                     }
                     
                     if (button) {

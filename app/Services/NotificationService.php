@@ -7,13 +7,6 @@ use App\Models\User;
 
 class NotificationService
 {
-    protected $smsService;
-
-    public function __construct(SmsService $smsService)
-    {
-        $this->smsService = $smsService;
-    }
-
     public function sendTransferNotification(User $user, string $type, array $data)
     {
         $messages = [
@@ -26,11 +19,6 @@ class NotificationService
 
         // Send email
         $this->sendEmail($user, 'Transfer Update', $message, $data);
-
-        // Send SMS if phone verified
-        if ($user->phone_verified) {
-            $this->sendSMS($user, $message);
-        }
 
         // Create in-app notification
         $this->createInAppNotification($user, 'Transfer Update', $message, $data);
@@ -50,20 +38,6 @@ class NotificationService
 
         // Queue email sending
         // ... email queue logic
-    }
-
-    protected function sendSMS(User $user, string $message)
-    {
-        Notification::create([
-            'user_id' => $user->id,
-            'channel' => 'sms',
-            'recipient_address' => $user->phone,
-            'message_body' => $message,
-            'status' => 'pending',
-        ]);
-
-        // Queue SMS sending
-        // ... SMS queue logic
     }
 
     protected function createInAppNotification(User $user, string $subject, string $message, array $data)
