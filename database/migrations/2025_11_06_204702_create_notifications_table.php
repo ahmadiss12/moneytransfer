@@ -24,7 +24,7 @@ return new class extends Migration
             
             // Channel & delivery
             $table->enum('channel', ['email', 'sms', 'in_app', 'push']);
-            $table->string('recipient_address', 255); // Email or phone
+            $table->string('recipient_address', 191); // Email or phone
             
             // Content
             $table->string('subject', 255)->nullable();

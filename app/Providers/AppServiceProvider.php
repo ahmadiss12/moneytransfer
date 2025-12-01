@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -20,6 +21,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Set default string length to 191 for MySQL compatibility
+        Schema::defaultStringLength(191);
+        
         $this->ensureStorageDirectoriesExist();
         $this->cleanCacheIfNeeded();
     }

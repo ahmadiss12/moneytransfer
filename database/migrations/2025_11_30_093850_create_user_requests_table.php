@@ -17,7 +17,7 @@ return new class extends Migration
             // Step 1 fields (required)
             $table->string('first_name');
             $table->string('last_name');
-            $table->string('email')->unique();
+            $table->string('email', 191)->unique();
             $table->string('phone')->unique();
             $table->string('password');
             $table->enum('account_type', ['user', 'agent']);
