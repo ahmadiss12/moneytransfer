@@ -15,42 +15,42 @@ return new class extends Migration
             $table->id();
 
             // Step 1 fields (required)
-            $table->string('first_name');
-            $table->string('last_name');
+            $table->string('first_name', 191);
+            $table->string('last_name', 191);
             $table->string('email', 191)->unique();
-            $table->string('phone')->unique();
-            $table->string('password');
+            $table->string('phone', 191)->unique();
+            $table->string('password', 191);
             $table->enum('account_type', ['user', 'agent']);
 
             // Email verification fields
             $table->boolean('email_verified')->default(false);
-            $table->string('email_verification_token')->nullable();
+            $table->string('email_verification_token', 191)->nullable();
             $table->timestamp('email_verification_expires')->nullable();
-            $table->string('status')->default('email_pending');
+            $table->string('status', 191)->default('email_pending');
 
             // Step 2 - KYC fields (all nullable)
-            $table->string('gender')->nullable();
+            $table->string('gender', 191)->nullable();
             $table->date('dob')->nullable();
-            $table->string('city')->nullable();
-            $table->string('country')->nullable();
+            $table->string('city', 191)->nullable();
+            $table->string('country', 191)->nullable();
             $table->text('address')->nullable();
-            $table->string('proof_of_address_path')->nullable();
+            $table->string('proof_of_address_path', 191)->nullable();
 
             // Location - Agent Only
             $table->decimal('latitude', 10, 7)->nullable();
             $table->decimal('longitude', 10, 7)->nullable();
 
             // Store information - Agent Only
-            $table->string('store_name')->nullable();
+            $table->string('store_name', 191)->nullable();
             $table->time('working_hours_start')->nullable();
             $table->time('working_hours_end')->nullable();
 
             // ID information (both account types)
-            $table->string('id_type')->nullable();
-            $table->string('id_number')->nullable();
-            $table->string('id_front_path')->nullable();
-            $table->string('id_back_path')->nullable();
-            $table->string('selfie_path')->nullable();
+            $table->string('id_type', 191)->nullable();
+            $table->string('id_number', 191)->nullable();
+            $table->string('id_front_path', 191)->nullable();
+            $table->string('id_back_path', 191)->nullable();
+            $table->string('selfie_path', 191)->nullable();
 
             $table->decimal('commission_rate', 5, 2)->nullable();
             $table->text('admin_notes')->nullable();
