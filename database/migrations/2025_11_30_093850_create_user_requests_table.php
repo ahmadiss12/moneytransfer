@@ -26,7 +26,7 @@ return new class extends Migration
             $table->boolean('email_verified')->default(false);
             $table->string('email_verification_token', 191)->nullable();
             $table->timestamp('email_verification_expires')->nullable();
-            $table->string('status', 191)->default('email_pending');
+            $table->string('status', 50)->default('email_pending');
 
             // Step 2 - KYC fields (all nullable)
             $table->string('gender', 191)->nullable();
