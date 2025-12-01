@@ -26,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
         
         $this->ensureStorageDirectoriesExist();
         $this->cleanCacheIfNeeded();
+        $this->checkBuildDirectory();
     }
 
     /**
@@ -75,6 +76,19 @@ class AppServiceProvider extends ServiceProvider
             if (File::exists($routeCache)) {
                 File::delete($routeCache);
             }
+        }
+    }
+
+    /**
+     * Check if public/build directory exists and warn if missing.
+     */
+    protected function checkBuildDirectory(): void
+    {
+        $buildPath = public_path('build');
+        $manifestPath = public_path('build/manifest.json');
+
+        if (!File::isDirectory($buildPath) || !File::exists($manifestPath)) {
+            \Log::warning('public/build directory or manifest.json is missing. Please pull the latest Git version to get the compiled assets.');
         }
     }
 }
