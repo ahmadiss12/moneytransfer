@@ -56,7 +56,7 @@ return new class extends Migration
             $table->text('admin_notes')->nullable();
 
             $table->timestamps();
-            
+
             // Indexes
             $table->index(['email', 'status']);
             $table->index(['phone', 'status']);
