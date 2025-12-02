@@ -4,6 +4,9 @@
 /.env
 /public/hot
 /public/storage
+/public/build
+!/public/css/
+!/public/js/
 /storage/*.key
 /storage/app/*
 !/storage/app/.gitignore
