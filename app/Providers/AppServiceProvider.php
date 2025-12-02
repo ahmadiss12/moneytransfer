@@ -33,7 +33,7 @@ class AppServiceProvider extends ServiceProvider
             $guard = new CustomSessionGuard(
                 $name,
                 $provider,
-                $app['session'],
+                $app->make('session.store'), 
                 $app['request']
             );
 
