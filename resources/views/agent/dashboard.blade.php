@@ -34,31 +34,31 @@
                     </svg>
                     <span>Dashboard</span>
                 </a>
-                <a href="#" class="nav-item">
+                <a href="{{ route('agent.transactions.index') }}" class="nav-item">
                     <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                     </svg>
                     <span>Transactions</span>
                 </a>
-                <a href="#" class="nav-item">
+                <a href="{{ route('agent.commissions.index') }}" class="nav-item">
                     <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                     </svg>
                     <span>Commissions</span>
                 </a>
-                <a href="#" class="nav-item">
+                <a href="{{ route('agent.history') }}" class="nav-item">
                     <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                     </svg>
-                    <span>Customers</span>
+                    <span>History</span>
                 </a>
-                <a href="#" class="nav-item">
+                <a href="{{ route('agent.store-settings.edit') }}" class="nav-item">
                     <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                     </svg>
                     <span>Store Settings</span>
                 </a>
-                <a href="{{ route('profile.edit') }}" class="nav-item">
+                <a href="{{ route('agent.profile.edit') }}" class="nav-item">
                     <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                     </svg>
@@ -94,6 +94,13 @@
                     </p>
                 </div>
                 <div class="header-right">
+                    <!-- Currency Selector -->
+                    <div class="currency-selector" style="margin-right: 1rem;">
+                        <select id="currency-select" class="form-input" style="padding: 0.5rem; border-radius: 6px; border: 1px solid #E5E7EB;">
+                            <option value="USD" {{ ($stats['currency'] ?? 'USD') === 'USD' ? 'selected' : '' }}>USD</option>
+                            <option value="LBP" {{ ($stats['currency'] ?? 'USD') === 'LBP' ? 'selected' : '' }}>LBP</option>
+                        </select>
+                    </div>
                     <button class="notification-btn">
                         <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
@@ -201,7 +208,13 @@
                     </div>
                     <div class="stat-content">
                         <p class="stat-label">Account Balance</p>
-                        <p class="stat-value">${{ number_format($stats['account_balance'], 2) }}</p>
+                        <p class="stat-value" id="balance-display">
+                            @if(($stats['currency'] ?? 'USD') === 'LBP')
+                                {{ number_format($stats['account_balance'], 0) }} LBP
+                            @else
+                                ${{ number_format($stats['account_balance'], 2) }}
+                            @endif
+                        </p>
                     </div>
                 </div>
 
@@ -218,13 +231,51 @@
                 </div>
             </div>
 
+            <!-- Currency Exchange -->
+            <div class="content-card" style="margin-bottom: 2rem;">
+                <div class="card-header">
+                    <h3 class="card-title">Currency Exchange</h3>
+                </div>
+                <div class="card-content">
+                    <div class="alert alert-info" style="margin-bottom: 1.5rem;">
+                        <strong>Exchange Rate:</strong> 1 USD = 90,000 LBP
+                    </div>
+                    <form id="exchange-form" class="filters-form">
+                        <div class="filters-grid">
+                            <div class="filter-group">
+                                <label for="exchange_from" class="filter-label">From Currency</label>
+                                <select name="from_currency" id="exchange_from" class="filter-input" required>
+                                    <option value="USD">USD</option>
+                                    <option value="LBP">LBP</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="exchange_amount" class="filter-label">Amount</label>
+                                <input type="number" name="amount" id="exchange_amount" step="0.01" min="0.01" class="filter-input" placeholder="0.00" required>
+                            </div>
+                            <div class="filter-group">
+                                <label for="exchange_to" class="filter-label">To Currency</label>
+                                <select name="to_currency" id="exchange_to" class="filter-input" required>
+                                    <option value="LBP">LBP</option>
+                                    <option value="USD">USD</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <button type="submit" class="filter-btn" id="exchange-btn">Exchange</button>
+                            </div>
+                        </div>
+                        <div id="exchange-result" style="margin-top: 1rem; display: none;"></div>
+                    </form>
+                </div>
+            </div>
+
             <!-- Main Content Grid -->
             <div class="content-grid">
                 <!-- Recent Transfers -->
                 <div class="content-card">
                     <div class="card-header">
                         <h3 class="card-title">Recent Transactions</h3>
-                        <a href="#" class="card-link">View All</a>
+                        <a href="{{ route('agent.transactions.index') }}" class="card-link">View All</a>
                     </div>
                     <div class="card-content">
                         @if($recentTransfers->count() > 0)
@@ -243,7 +294,7 @@
                                             <p class="transfer-info">
                                                 From: {{ $transfer->sender ? $transfer->sender->name : 'N/A' }}
                                             </p>
-                                            <p class="transfer-date">{{ $transfer->created_at->format('M d, Y H:i') }}</p>
+                                            <p class="transfer-date">{{ $transfer->created_at ? $transfer->created_at->format('M d, Y H:i') : 'N/A' }}</p>
                                         </div>
                                         <div class="transfer-status">
                                             <span class="status-badge status-{{ $transfer->status }}">{{ ucfirst($transfer->status) }}</span>
@@ -270,15 +321,23 @@
                     </div>
                     <div class="card-content">
                         <div class="quick-actions">
-                            <a href="#" class="action-btn">
+                            <a href="{{ route('agent.transactions.create') }}" class="action-btn">
+                                <div class="action-icon">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                                    </svg>
+                                </div>
+                                <span>Create Transaction</span>
+                            </a>
+                            <a href="{{ route('agent.transactions.index') }}" class="action-btn">
                                 <div class="action-icon">
                                     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                                     </svg>
                                 </div>
-                                <span>Process Transfer</span>
+                                <span>View Transactions</span>
                             </a>
-                            <a href="#" class="action-btn">
+                            <a href="{{ route('agent.commissions.index') }}" class="action-btn">
                                 <div class="action-icon">
                                     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -286,7 +345,7 @@
                                 </div>
                                 <span>View Commissions</span>
                             </a>
-                            <a href="#" class="action-btn">
+                            <a href="{{ route('agent.store-settings.edit') }}" class="action-btn">
                                 <div class="action-icon">
                                     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
@@ -294,13 +353,13 @@
                                 </div>
                                 <span>Store Settings</span>
                             </a>
-                            <a href="#" class="action-btn">
+                            <a href="{{ route('agent.profile.edit') }}" class="action-btn">
                                 <div class="action-icon">
                                     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                                     </svg>
                                 </div>
-                                <span>Reports</span>
+                                <span>Profile</span>
                             </a>
                         </div>
                     </div>
@@ -308,6 +367,149 @@
             </div>
         </main>
     </div>
+    
+    <script>
+        // Currency selector
+        const currencySelect = document.getElementById('currency-select');
+        const balanceDisplay = document.getElementById('balance-display');
+        const currentBalance = {{ $stats['account_balance'] }};
+        const currentCurrency = '{{ $stats['currency'] ?? 'USD' }}';
+        
+        if (currencySelect) {
+            currencySelect.addEventListener('change', function() {
+                const selectedCurrency = this.value;
+                
+                // Update currency preference via AJAX
+                fetch('{{ route('agent.currency.update') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        currency: selectedCurrency
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Update balance display
+                        if (selectedCurrency === 'LBP') {
+                            balanceDisplay.textContent = new Intl.NumberFormat('en-US').format(data.balance) + ' LBP';
+                        } else {
+                            balanceDisplay.textContent = '$' + parseFloat(data.balance).toFixed(2);
+                        }
+                        
+                        // Reload page to update all currency displays
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 500);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error updating currency:', error);
+                    alert('Failed to update currency. Please try again.');
+                });
+            });
+        }
+        
+        // Currency Exchange Form
+        const exchangeForm = document.getElementById('exchange-form');
+        const exchangeResult = document.getElementById('exchange-result');
+        const exchangeBtn = document.getElementById('exchange-btn');
+        const exchangeFrom = document.getElementById('exchange_from');
+        const exchangeTo = document.getElementById('exchange_to');
+        
+        // Update "To" currency when "From" changes
+        if (exchangeFrom && exchangeTo) {
+            exchangeFrom.addEventListener('change', function() {
+                exchangeTo.value = this.value === 'USD' ? 'LBP' : 'USD';
+            });
+            
+            exchangeTo.addEventListener('change', function() {
+                exchangeFrom.value = this.value === 'USD' ? 'LBP' : 'USD';
+            });
+        }
+        
+        if (exchangeForm) {
+            exchangeForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const formData = new FormData(this);
+                const data = {
+                    from_currency: formData.get('from_currency'),
+                    to_currency: formData.get('to_currency'),
+                    amount: parseFloat(formData.get('amount'))
+                };
+                
+                if (!data.amount || data.amount <= 0) {
+                    alert('Please enter a valid amount');
+                    return;
+                }
+                
+                exchangeBtn.disabled = true;
+                exchangeBtn.textContent = 'Exchanging...';
+                exchangeResult.style.display = 'none';
+                
+                fetch('{{ route('agent.exchange') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                })
+                .then(response => response.json())
+                .then(result => {
+                    exchangeBtn.disabled = false;
+                    exchangeBtn.textContent = 'Exchange';
+                    
+                    if (result.success) {
+                        const toAmountFormatted = result.to_currency === 'LBP' 
+                            ? parseFloat(result.to_amount).toFixed(0) 
+                            : parseFloat(result.to_amount).toFixed(2);
+                        const fromAmountFormatted = result.from_currency === 'LBP'
+                            ? parseFloat(result.from_amount).toFixed(0)
+                            : parseFloat(result.from_amount).toFixed(2);
+                        
+                        // Ensure rate is a number
+                        const rate = parseFloat(result.rate) || 0;
+                        const rateFormatted = rate > 1 ? rate.toFixed(0) : rate.toFixed(6);
+                        
+                        exchangeResult.innerHTML = `
+                            <div class="alert alert-success">
+                                <strong>Exchange Successful!</strong><br>
+                                ${fromAmountFormatted} ${result.from_currency} = ${toAmountFormatted} ${result.to_currency}<br>
+                                <small>Rate: 1 ${result.from_currency} = ${rateFormatted} ${result.to_currency}</small><br>
+                                <strong>New Balances:</strong><br>
+                                USD: $${parseFloat(result.usd_balance).toFixed(2)}<br>
+                                LBP: ${parseFloat(result.lbp_balance).toFixed(0)} LBP
+                            </div>
+                        `;
+                        exchangeResult.style.display = 'block';
+                        exchangeForm.reset();
+                        
+                        // Reload page after 2 seconds to update balances
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 2000);
+                    } else {
+                        exchangeResult.innerHTML = `<div class="alert alert-error">${result.message}</div>`;
+                        exchangeResult.style.display = 'block';
+                    }
+                })
+                .catch(error => {
+                    exchangeBtn.disabled = false;
+                    exchangeBtn.textContent = 'Exchange';
+                    console.error('Error exchanging currency:', error);
+                    exchangeResult.innerHTML = `<div class="alert alert-error">An error occurred. Please try again.</div>`;
+                    exchangeResult.style.display = 'block';
+                });
+            });
+        }
+    </script>
 </body>
 </html>
 

@@ -9,7 +9,7 @@ use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasFactory, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -21,6 +21,9 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'balance',
+        'balance_lbp',
+        'preferred_currency',
         'phone',
         'phone_verified',
         'social_id',
@@ -51,6 +54,8 @@ class User extends Authenticatable
             'phone_verified' => 'boolean',
             'is_active' => 'boolean',
             'password' => 'hashed',
+            'balance' => 'decimal:2',
+            'balance_lbp' => 'decimal:2',
         ];
     }
 
@@ -88,6 +93,53 @@ class User extends Authenticatable
     public function notifications()
     {
         return $this->hasMany(Notification::class);
+    }
+    // Balance methods - work with preferred currency
+    public function getCurrentBalance()
+    {
+        $currency = $this->preferred_currency ?? 'USD';
+        return $currency === 'LBP' ? $this->balance_lbp : $this->balance;
+    }
+
+    public function hasSufficientBalance($amount, $currency = null): bool
+    {
+        $currency = $currency ?? $this->preferred_currency ?? 'USD';
+        $balance = $currency === 'LBP' ? $this->balance_lbp : $this->balance;
+        return $balance >= $amount;
+    }
+
+    public function deductBalance($amount, $currency = null): bool
+    {
+        $currency = $currency ?? $this->preferred_currency ?? 'USD';
+        
+        if (!$this->hasSufficientBalance($amount, $currency)) {
+            return false;
+        }
+        
+        if ($currency === 'LBP') {
+            $this->decrement('balance_lbp', $amount);
+        } else {
+            $this->decrement('balance', $amount);
+        }
+        return true;
+    }
+
+    public function addBalance($amount, $currency = null): void
+    {
+        $currency = $currency ?? $this->preferred_currency ?? 'USD';
+        
+        if ($currency === 'LBP') {
+            $this->increment('balance_lbp', $amount);
+        } else {
+            $this->increment('balance', $amount);
+        }
+    }
+
+    // Get balance in specific currency
+    public function getBalance($currency = null)
+    {
+        $currency = $currency ?? $this->preferred_currency ?? 'USD';
+        return $currency === 'LBP' ? $this->balance_lbp : $this->balance;
     }
 
     // Role checking methods

@@ -14,10 +14,23 @@ class ProfileController extends Controller
     /**
      * Display the user's profile form.
      */
-    public function edit(Request $request): View
+    public function edit(Request $request): View|RedirectResponse
     {
+        $user = $request->user();
+        
+        // Redirect agents to their agent profile
+        if ($user->role === 'agent') {
+            return redirect()->route('agent.profile.edit');
+        }
+        
+        // Redirect admins if they have a specific admin profile route
+        if ($user->role === 'admin') {
+            // You can add admin profile route here if needed
+            // return redirect()->route('admin.profile.edit');
+        }
+        
         return view('profile.edit', [
-            'user' => $request->user(),
+            'user' => $user,
         ]);
     }
 

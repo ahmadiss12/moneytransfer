@@ -28,7 +28,6 @@ class Agent extends Model
         'commission_rate',
         'total_transactions',
         'total_commission_earned',
-        'account_balance',
     ];
 
     protected $casts = [
@@ -40,7 +39,6 @@ class Agent extends Model
         'commission_rate' => 'decimal:2',
         'total_transactions' => 'integer',
         'total_commission_earned' => 'decimal:2',
-        'account_balance' => 'decimal:2',
     ];
 
     // Relationships
