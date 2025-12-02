@@ -11,9 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Drop the foreign key constraint first
+        Schema::table('transfers', function (Blueprint $table) {
+            $table->dropForeign(['sender_id']);
+        });
+
         Schema::table('transfers', function (Blueprint $table) {
             // Make sender_id nullable to allow senders without accounts
-            $table->foreignId('sender_id')->nullable()->change();
+            $table->unsignedBigInteger('sender_id')->nullable()->change();
             
             // Add sender phone number (for senders without accounts)
             $table->string('sender_phone', 20)->nullable()->after('sender_id');
@@ -24,6 +29,11 @@ return new class extends Migration
             // Add ID document fields
             $table->string('sender_id_front', 255)->nullable()->after('sender_name');
             $table->string('sender_id_back', 255)->nullable()->after('sender_id_front');
+        });
+
+        // Re-add the foreign key constraint (nullable foreign keys are allowed)
+        Schema::table('transfers', function (Blueprint $table) {
+            $table->foreign('sender_id')->references('id')->on('users');
         });
     }
 

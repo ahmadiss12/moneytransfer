@@ -1,3 +1,7 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
 
@@ -9,14 +13,23 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Migrate account_balance data to user balance
+        // First, add the balance column to users table if it doesn't exist
+        Schema::table('users', function (Blueprint $table) {
+            if (!Schema::hasColumn('users', 'balance')) {
+                $table->decimal('balance', 15, 2)->default(0)->after('status');
+            }
+        });
+
+        // Migrate account_balance data to user balance only if the column exists
         // For each agent, add their account_balance to their user's balance
-        DB::statement('
-            UPDATE users 
-            INNER JOIN agents ON users.id = agents.user_id 
-            SET users.balance = users.balance + COALESCE(agents.account_balance, 0)
-            WHERE agents.account_balance > 0
-        ');
+        if (Schema::hasColumn('agents', 'account_balance')) {
+            DB::statement('
+                UPDATE users 
+                INNER JOIN agents ON users.id = agents.user_id 
+                SET users.balance = users.balance + COALESCE(agents.account_balance, 0)
+                WHERE agents.account_balance > 0
+            ');
+        }
     }
 
     /**
@@ -28,3 +41,4 @@ return new class extends Migration
         // This migration cannot be fully reversed without additional data
         // You would need to track the original balance before migration
     }
+};

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\RegistrationRequest;
 use App\Mail\EmailVerificationMail;
 use App\Models\UserRequest;
 use App\Services\SecureUploadService;
@@ -10,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
@@ -27,17 +29,11 @@ class RegistrationController extends Controller
     /**
      * Handle registration step 1 submission.
      */
-    public function storeStep1(Request $request): RedirectResponse
+    public function storeStep1(RegistrationRequest $request): RedirectResponse
     {
-        // Base validation rules (same for both user and agent)
-        $validated = $request->validate([
-            'first_name' => 'required|string|max:255',
-            'last_name'  => 'required|string|max:255',
-            'email'      => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email', 'unique:user_requests,email'],
-            'phone_number' => ['required', 'string', 'starts_with:+961', 'max:20', 'unique:users,phone', 'unique:user_requests,phone'],
-            'password'   => ['required', 'confirmed', Rules\Password::defaults()],
-            'account_type' => 'required|in:user,agent',
-        ]);
+        $request->ensureIsNotRateLimited();
+
+        $validated = $request->validated();
 
         // Create user request
         $userRequest = UserRequest::create([
@@ -61,6 +57,9 @@ class RegistrationController extends Controller
 
         // Send email
         Mail::to($userRequest->email)->send(new EmailVerificationMail($userRequest, $token));
+
+        // Clear rate limiter on success
+        RateLimiter::clear($request->throttleKey());
 
         return redirect()->route('verify.email.sent');
     }
@@ -125,6 +124,16 @@ class RegistrationController extends Controller
 
         $id = $request->input('id');
         $userRequest = UserRequest::findOrFail($id);
+
+        // Rate limit KYC submissions
+        $throttleKey = 'kyc-submission:' . $id . '|' . $request->ip();
+        if (RateLimiter::tooManyAttempts($throttleKey, 3)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['error' => 'Too many submission attempts. Please try again in ' . ceil($seconds / 60) . ' minutes.']);
+        }
+        RateLimiter::hit($throttleKey);
 
         // Verify email is verified and status is kyc_pending
         if (!$userRequest->email_verified || $userRequest->status !== 'kyc_pending') {
@@ -203,6 +212,9 @@ class RegistrationController extends Controller
                 'proof_of_address_path' => $proofOfAddressPath,
                 'status' => 'pending_admin_approval',
             ]);
+
+            // Clear rate limiter on success
+            RateLimiter::clear($throttleKey);
 
             return redirect()->route('pending.approval');
         } catch (\Exception $e) {

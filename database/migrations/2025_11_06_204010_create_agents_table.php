@@ -22,6 +22,8 @@ return new class extends Migration
             $table->time('working_hours_start');
             $table->time('working_hours_end');
             $table->decimal('commission_rate', 5, 2)->default(2.50);
+            $table->integer('total_transactions')->default(0);
+            $table->decimal('total_commission_earned', 15, 2)->default(0);
             $table->enum('owner_id_type', ['national_id', 'passport']);
             $table->string('owner_id_number', 255);
             $table->string('owner_id_front_path', 500);

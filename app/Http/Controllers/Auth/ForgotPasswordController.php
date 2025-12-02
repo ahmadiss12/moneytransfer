@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\PasswordResetRequest;
 use App\Mail\ResetPasswordCodeMail;
 use App\Models\PasswordReset;
 use App\Models\User;
@@ -10,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
 
@@ -26,12 +28,11 @@ class ForgotPasswordController extends Controller
     /**
      * Send reset code to user's email.
      */
-    public function sendResetCode(Request $request): RedirectResponse
+    public function sendResetCode(PasswordResetRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'email' => ['required', 'email', 'exists:users,email'],
-        ]);
+        $request->ensureIsNotRateLimited();
 
+        $validated = $request->validated();
         $email = strtolower($validated['email']);
 
         // Generate 6-digit code
@@ -52,6 +53,9 @@ class ForgotPasswordController extends Controller
 
         // Send email with code
         Mail::to($email)->send(new ResetPasswordCodeMail($code));
+
+        // Clear rate limiter on success
+        RateLimiter::clear($request->throttleKey());
 
         return redirect()->route('password.verify')
             ->with('email', $email)
@@ -85,6 +89,16 @@ class ForgotPasswordController extends Controller
 
         $email = strtolower($validated['email']);
         $code = $validated['code'];
+
+        // Rate limit verification attempts
+        $throttleKey = 'password-verify:' . $email . '|' . $request->ip();
+        if (RateLimiter::tooManyAttempts($throttleKey, 10)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['code' => 'Too many verification attempts. Please try again in ' . ceil($seconds / 60) . ' minutes.']);
+        }
+        RateLimiter::hit($throttleKey);
 
         // Find the latest non-used password reset record for this email
         $passwordReset = PasswordReset::where('email', $email)
@@ -128,6 +142,9 @@ class ForgotPasswordController extends Controller
         // Mark code as used
         $passwordReset->update(['used' => true]);
 
+        // Clear rate limiter on successful verification
+        RateLimiter::clear($throttleKey);
+
         return redirect()->route('password.new')
             ->with('email', $email)
             ->with('verified', true);
@@ -161,6 +178,16 @@ class ForgotPasswordController extends Controller
         $email = strtolower($validated['email']);
         $newPassword = $validated['password'];
 
+        // Rate limit password update attempts
+        $throttleKey = 'password-update:' . $email . '|' . $request->ip();
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['password' => 'Too many attempts. Please try again in ' . ceil($seconds / 60) . ' minutes.']);
+        }
+        RateLimiter::hit($throttleKey);
+
         // Find user
         $user = User::where('email', $email)->firstOrFail();
 
@@ -178,6 +205,9 @@ class ForgotPasswordController extends Controller
 
         // Delete all password reset codes for this email
         PasswordReset::where('email', $email)->delete();
+
+        // Clear rate limiter on success
+        RateLimiter::clear($throttleKey);
 
         return redirect()->route('login')
             ->with('status', 'Password reset successfully. You can now login with your new password.');

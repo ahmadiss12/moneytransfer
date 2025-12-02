@@ -23,7 +23,6 @@ class DatabaseSeeder extends Seeder
             [
                 'first_name' => 'Admin',
                 'last_name' => 'User',
-                'name' => 'Admin User',
                 'gender' => 'male',
                 'email' => 'admin@example.com',
                 'password' => Hash::make('password'),
@@ -38,9 +37,6 @@ class DatabaseSeeder extends Seeder
                 'id_back_path' => 'dummy/path/admin_id_back.jpg',
                 'status' => 'active',
                 'email_verified_at' => now(),
-                'balance' => 0,
-                'balance_lbp' => 0,
-                'is_active' => true,
             ]
         );
 
@@ -50,13 +46,11 @@ class DatabaseSeeder extends Seeder
             [
                 'first_name' => 'Agent',
                 'last_name' => 'User',
-                'name' => 'Agent User',
                 'gender' => 'male',
                 'email' => 'agent@example.com',
                 'password' => Hash::make('password'),
                 'role' => 'agent',
                 'phone' => '+9613123457',
-                'phone_verified' => true,
                 'dob' => '1985-05-15',
                 'city' => 'Beirut',
                 'country' => 'Lebanon',
@@ -67,18 +61,18 @@ class DatabaseSeeder extends Seeder
                 'selfie_path' => 'dummy/path/agent_selfie.jpg',
                 'status' => 'active',
                 'email_verified_at' => now(),
-                'balance' => 1000.00,
-                'balance_lbp' => 0,
-                'is_active' => true,
+                'balance' => 5000.00, // Agent account balance in USD
+                'balance_lbp' => 0.00,
             ]
         );
 
-        // Update password and role if user already exists
+        // Update password, role, and balance if user already exists
         if ($agentUser->wasRecentlyCreated === false) {
             $agentUser->update([
                 'password' => Hash::make('password'),
                 'role' => 'agent',
-                'phone_verified' => true,
+                'balance' => 5000.00,
+                'balance_lbp' => 0.00,
             ]);
         }
 
@@ -94,7 +88,9 @@ class DatabaseSeeder extends Seeder
                 'working_hours_start' => '09:00:00',
                 'working_hours_end' => '18:00:00',
                 'commission_rate' => 2.50,
-                'is_approved' => true,
+                'owner_id_type' => 'national_id',
+                'owner_id_number' => 'AGENT123456',
+                'owner_id_front_path' => 'dummy/path/agent_id_front.jpg',
             ]
         );
 
@@ -104,7 +100,6 @@ class DatabaseSeeder extends Seeder
             [
                 'first_name' => 'Client',
                 'last_name' => 'User',
-                'name' => 'Client User',
                 'gender' => 'female',
                 'email' => 'client@example.com',
                 'password' => Hash::make('password'),
@@ -120,17 +115,18 @@ class DatabaseSeeder extends Seeder
                 'selfie_path' => 'dummy/path/client_selfie.jpg',
                 'status' => 'active',
                 'email_verified_at' => now(),
-                'balance' => 1000.00,
-                'balance_lbp' => 0,
-                'is_active' => true,
+                'balance' => 2000.00, // Client account balance in USD
+                'balance_lbp' => 0.00,
             ]
         );
 
-        // Update password if user already exists
+        // Update password, role, and balance if user already exists
         if ($regularUser->wasRecentlyCreated === false) {
             $regularUser->update([
                 'password' => Hash::make('password'),
                 'role' => 'user',
+                'balance' => 2000.00,
+                'balance_lbp' => 0.00,
             ]);
         }
 

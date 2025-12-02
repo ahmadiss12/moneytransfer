@@ -245,6 +245,12 @@ class AgentTransactionController extends Controller
     public function store(Request $request)
     {
         $user = Auth::user();
+        
+        // Authorization check: Ensure user is authenticated and is an agent
+        if (!$user || !$user->isAgent()) {
+            abort(403, 'Unauthorized. Only agents can create transactions.');
+        }
+        
         $agent = $user->agent;
         
         if (!$agent) {
@@ -502,6 +508,12 @@ class AgentTransactionController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
+        
+        // Authorization check: Ensure user is authenticated and is an agent
+        if (!$user || !$user->isAgent()) {
+            abort(403, 'Unauthorized. Only agents can view transactions.');
+        }
+        
         $agent = $user->agent;
         
         if (!$agent) {
@@ -566,6 +578,12 @@ class AgentTransactionController extends Controller
     public function complete(Request $request, Transfer $transfer)
     {
         $user = Auth::user();
+        
+        // Authorization check: Ensure user is authenticated and is an agent
+        if (!$user || !$user->isAgent()) {
+            abort(403, 'Unauthorized. Only agents can complete transactions.');
+        }
+        
         $agent = $user->agent;
         
         if (!$agent) {
@@ -676,10 +694,17 @@ class AgentTransactionController extends Controller
     public function cancel(Request $request, Transfer $transfer)
     {
         $user = Auth::user();
+        
+        // Authorization check: Ensure user is authenticated and is an agent
+        if (!$user || !$user->isAgent()) {
+            abort(403, 'Unauthorized. Only agents can cancel transactions.');
+        }
+        
         $agent = $user->agent;
         
-        if ($transfer->agent_id !== $agent->id) {
-            abort(403, 'Unauthorized access.');
+        // Authorization check: Ensure the transfer belongs to this agent
+        if (!$agent || $transfer->agent_id !== $agent->id) {
+            abort(403, 'Unauthorized access to this transaction.');
         }
         
         if (in_array($transfer->status, ['completed', 'cancelled'])) {

@@ -32,6 +32,8 @@ return new class extends Migration
             $table->enum('status', ['active', 'blocked'])->default('active')->index();
             // Email verification 
             $table->timestamp('email_verified_at')->nullable(); 
+            // Balance fields (balance_lbp will be added in later migration)
+            $table->decimal('balance', 15, 2)->default(0);
             // Timestamps
             $table->timestamp('last_login_at')->nullable();
             $table->rememberToken();

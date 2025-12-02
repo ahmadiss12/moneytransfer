@@ -11,8 +11,19 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Drop the foreign key constraint first
         Schema::table('beneficiaries', function (Blueprint $table) {
-            $table->foreignId('user_id')->nullable()->change();
+            $table->dropForeign(['user_id']);
+        });
+
+        Schema::table('beneficiaries', function (Blueprint $table) {
+            // Make user_id nullable
+            $table->unsignedBigInteger('user_id')->nullable()->change();
+        });
+
+        // Re-add the foreign key constraint (nullable foreign keys are allowed)
+        Schema::table('beneficiaries', function (Blueprint $table) {
+            $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
         });
     }
 
@@ -22,8 +33,16 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('beneficiaries', function (Blueprint $table) {
+            $table->dropForeign(['user_id']);
+        });
+
+        Schema::table('beneficiaries', function (Blueprint $table) {
             // Note: This may fail if there are null values
-            $table->foreignId('user_id')->nullable(false)->change();
+            $table->unsignedBigInteger('user_id')->nullable(false)->change();
+        });
+
+        Schema::table('beneficiaries', function (Blueprint $table) {
+            $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
         });
     }
 };

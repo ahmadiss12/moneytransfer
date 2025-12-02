@@ -14,7 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'role' => \App\Http\Middleware\CheckRole::class,
+            'role' => \App\Http\Middleware\Role::class,
+            'checkRole' => \App\Http\Middleware\CheckRole::class,
         ]);
         
         // Add session timeout middleware to web group

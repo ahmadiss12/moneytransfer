@@ -39,13 +39,29 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $user = $request->user();
+        
+        // Authorization check: Ensure user can only update their own profile
+        if (!$user || $user->id !== $request->user()->id) {
+            abort(403, 'Unauthorized. You can only update your own profile.');
+        }
+        
+        // Only allow updating non-sensitive fields
+        $validated = $request->validated();
+        
+        // Explicitly prevent mass assignment of sensitive fields
+        $allowedFields = array_intersect_key($validated, array_flip([
+            'first_name', 'last_name', 'gender', 'email', 'phone', 
+            'dob', 'city', 'country', 'address', 'preferred_currency'
+        ]));
+        
+        $user->fill($allowedFields);
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
         }
 
-        $request->user()->save();
+        $user->save();
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }

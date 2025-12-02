@@ -26,9 +26,6 @@ Route::middleware(['auth', 'role:user'])->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\User\DashboardController::class, 'index'])->name('dashboard');
 });
 
-// Legacy route for backward compatibility
-Route::get('/admin-dashboard', [App\Http\Controllers\Admin\AdminDashboardController::class, 'index'])->name('admin.dashboard');
-
 // Agent routes - only accessible by agents
 Route::middleware(['auth', 'role:agent'])->group(function () {
     Route::get('/agent/dashboard', [App\Http\Controllers\Agent\AgentDashboardController::class, 'index'])->name('agent.dashboard');

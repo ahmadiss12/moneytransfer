@@ -102,6 +102,11 @@ class AgentDashboardController extends Controller
     {
         $user = Auth::user();
         
+        // Authorization check: Ensure user is authenticated and is an agent
+        if (!$user || !$user->isAgent()) {
+            abort(403, 'Unauthorized. Only agents can exchange currency.');
+        }
+        
         $validated = $request->validate([
             'from_currency' => ['required', 'string', 'in:USD,LBP'],
             'to_currency' => ['required', 'string', 'in:USD,LBP'],

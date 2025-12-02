@@ -14,7 +14,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('agents', function (Blueprint $table) {
-            $table->dropColumn('account_balance');
+            if (Schema::hasColumn('agents', 'account_balance')) {
+                $table->dropColumn('account_balance');
+            }
         });
     }
 
@@ -24,7 +26,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('agents', function (Blueprint $table) {
-            $table->decimal('account_balance', 15, 2)->default(0)->after('total_commission_earned');
+            $table->decimal('account_balance', 15, 2)->default(0)->after('commission_rate');
         });
     }
 };
