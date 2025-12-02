@@ -16,7 +16,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->nullable()->constrained();
             $table->string('action', 255);
-            $table->string('model_type', 255)->nullable();
+            $table->string('model_type', 191)->nullable();
             $table->bigInteger('model_id')->nullable();
             $table->json('old_values')->nullable();
             $table->json('new_values')->nullable();

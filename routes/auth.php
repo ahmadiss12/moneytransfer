@@ -2,55 +2,62 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
-use App\Http\Controllers\Auth\EmailVerificationNotificationController;
-use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
-use App\Http\Controllers\Auth\RegisteredUserController;
-use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\Auth\RegistrationController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
-    Route::get('register/phone', function () {
-        return view('auth.phone-verify');
-    })->name('register.phone');
-    
-    Route::get('register', function () {
-        return view('auth.register');
-    })->name('register');
+    // Registration Step 1
+    Route::get('register', [RegistrationController::class, 'showStep1'])->name('register');
+    Route::post('register', [RegistrationController::class, 'storeStep1'])->name('register.store');
 
-    Route::post('register', [RegisteredUserController::class, 'store']);
+    // Verification Email Sent Page
+    Route::get('verify-email/sent', function () {
+        return view('auth.verify-email-sent');
+    })->name('verify.email.sent');
+
+    // Email Verification Link
+    Route::get('verify-email/{token}', [RegistrationController::class, 'verifyEmail'])
+        ->name('verify.email');
+
+    // KYC Pages
+    Route::get('register/kyc', [RegistrationController::class, 'showKyc'])->name('register.kyc');
+    Route::post('register/kyc', [RegistrationController::class, 'storeKyc'])->name('register.kyc.store');
+
+    // Pending Approval
+    Route::get('pending-approval', fn() => view('auth.pending-approval'))
+        ->name('pending.approval');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
 
-    Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
+    // Forgot Password Flow (New - 6-digit code)
+    Route::get('forgot-password', [ForgotPasswordController::class, 'showForgotForm'])
         ->name('password.request');
 
-    Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
-        ->name('password.email');
+    Route::post('forgot-password/send-code', [ForgotPasswordController::class, 'sendResetCode'])
+        ->name('password.send-code');
 
-    Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
-        ->name('password.reset');
+    Route::get('forgot-password/verify', [ForgotPasswordController::class, 'showVerifyForm'])
+        ->name('password.verify');
 
-    Route::post('reset-password', [NewPasswordController::class, 'store'])
-        ->name('password.store');
+    Route::post('forgot-password/verify-code', [ForgotPasswordController::class, 'verifyCode'])
+        ->name('password.verify-code');
+
+    Route::get('forgot-password/new-password', [ForgotPasswordController::class, 'showNewPasswordForm'])
+        ->name('password.new');
+
+    Route::post('forgot-password/update', [ForgotPasswordController::class, 'updatePassword'])
+        ->name('password.reset-update');
 });
 
 Route::middleware('auth')->group(function () {
-    Route::get('verify-email', EmailVerificationPromptController::class)
-        ->name('verification.notice');
 
-    Route::get('verify-email/{id}/{hash}', VerifyEmailController::class)
-        ->middleware(['signed', 'throttle:6,1'])
-        ->name('verification.verify');
-
-    Route::post('email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
-        ->middleware('throttle:6,1')
-        ->name('verification.send');
 
     Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])
         ->name('password.confirm');

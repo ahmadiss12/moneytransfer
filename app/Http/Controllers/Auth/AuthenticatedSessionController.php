@@ -27,16 +27,22 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
 
         $request->session()->regenerate();
+        session(['last_activity_time' => time()]);
+
+        
+        $user = Auth::user();
 
         // Redirect based on user role
-        $user = Auth::user();
-        if ($user->role === 'agent') {
+        if ($user->role === 'user') {
+            return redirect()->intended(route('user.dashboard', absolute: false));
+        } elseif ($user->role === 'agent') {
             return redirect()->intended(route('agent.dashboard', absolute: false));
         } elseif ($user->role === 'admin') {
             return redirect()->intended(route('admin.dashboard', absolute: false));
         }
-        
-        return redirect()->intended(route('dashboard', absolute: false));
+
+        // Fallback to user dashboard
+        return redirect()->intended(route('user.dashboard', absolute: false));
     }
 
     /**

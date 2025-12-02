@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use App\Models\Agent;
+use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -17,41 +17,59 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Create or update regular user
-        $regularUser = User::firstOrCreate(
-            ['email' => 'test@example.com'],
+        // Create Admin Account
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@example.com'],
             [
-                'name' => 'Test User',
-                'email' => 'test@example.com',
+                'first_name' => 'Admin',
+                'last_name' => 'User',
+                'name' => 'Admin User',
+                'gender' => 'male',
+                'email' => 'admin@example.com',
                 'password' => Hash::make('password'),
-                'role' => 'user',
+                'role' => 'admin',
+                'phone' => '+9613123456',
+                'dob' => '1980-01-01',
+                'city' => 'Beirut',
+                'country' => 'Lebanon',
+                'id_type' => 'national_id',
+                'id_number' => 'ADMIN123456',
+                'id_front_path' => 'dummy/path/admin_id_front.jpg',
+                'id_back_path' => 'dummy/path/admin_id_back.jpg',
+                'status' => 'active',
                 'email_verified_at' => now(),
-                'balance' => 1000.00,
+                'balance' => 0,
+                'balance_lbp' => 0,
                 'is_active' => true,
             ]
         );
-
-        // Update password if user already exists (in case it was changed)
-        if ($regularUser->wasRecentlyCreated === false) {
-            $regularUser->update([
-                'password' => Hash::make('password'),
-                'role' => 'user',
-            ]);
-        }
 
         // Create or update agent user
         $agentUser = User::firstOrCreate(
             ['email' => 'agent@example.com'],
             [
+                'first_name' => 'Agent',
+                'last_name' => 'User',
                 'name' => 'Agent User',
+                'gender' => 'male',
                 'email' => 'agent@example.com',
                 'password' => Hash::make('password'),
                 'role' => 'agent',
-                'phone' => '+1234567890',
+                'phone' => '+9613123457',
                 'phone_verified' => true,
-                'is_active' => true,
-                'balance' => 1000.00,
+                'dob' => '1985-05-15',
+                'city' => 'Beirut',
+                'country' => 'Lebanon',
+                'id_type' => 'national_id',
+                'id_number' => 'AGENT123456',
+                'id_front_path' => 'dummy/path/agent_id_front.jpg',
+                'id_back_path' => 'dummy/path/agent_id_back.jpg',
+                'selfie_path' => 'dummy/path/agent_selfie.jpg',
+                'status' => 'active',
                 'email_verified_at' => now(),
+                'balance' => 1000.00,
+                'balance_lbp' => 0,
+                'is_active' => true,
             ]
         );
 
@@ -60,7 +78,6 @@ class DatabaseSeeder extends Seeder
             $agentUser->update([
                 'password' => Hash::make('password'),
                 'role' => 'agent',
-                'phone' => '+1234567890',
                 'phone_verified' => true,
             ]);
         }
@@ -70,35 +87,50 @@ class DatabaseSeeder extends Seeder
             ['user_id' => $agentUser->id],
             [
                 'user_id' => $agentUser->id,
-                'store_name' => 'Main Street Money Transfer',
-                'address' => '123 Main Street',
-                'city' => 'New York',
-                'country' => 'USA',
-                'phone_number' => '+1234567890',
-                'latitude' => 40.7128,
-                'longitude' => -74.0060,
+                'store_name' => 'Money Transfer Store',
+                'address' => '123 Main Street, Beirut',
+                'latitude' => 33.8547,
+                'longitude' => 35.8623,
                 'working_hours_start' => '09:00:00',
                 'working_hours_end' => '18:00:00',
-                'is_approved' => true,
-                'approval_date' => now(),
                 'commission_rate' => 2.50,
+                'is_approved' => true,
             ]
         );
 
-        // Update agent info if it already existed
-        if ($agent->wasRecentlyCreated === false) {
-            $agent->update([
-                'store_name' => 'Main Street Money Transfer',
-                'address' => '123 Main Street',
-                'city' => 'New York',
-                'country' => 'USA',
-                'phone_number' => '+1234567890',
-                'latitude' => 40.7128,
-                'longitude' => -74.0060,
-                'working_hours_start' => '09:00:00',
-                'working_hours_end' => '18:00:00',
-                'is_approved' => true,
-                'commission_rate' => 2.50,
+        // Create or update regular user/client
+        $regularUser = User::firstOrCreate(
+            ['email' => 'client@example.com'],
+            [
+                'first_name' => 'Client',
+                'last_name' => 'User',
+                'name' => 'Client User',
+                'gender' => 'female',
+                'email' => 'client@example.com',
+                'password' => Hash::make('password'),
+                'role' => 'user',
+                'phone' => '+9613123458',
+                'dob' => '1990-10-20',
+                'city' => 'Beirut',
+                'country' => 'Lebanon',
+                'id_type' => 'passport',
+                'id_number' => 'PASS123456',
+                'id_front_path' => 'dummy/path/client_id_front.jpg',
+                'id_back_path' => null,
+                'selfie_path' => 'dummy/path/client_selfie.jpg',
+                'status' => 'active',
+                'email_verified_at' => now(),
+                'balance' => 1000.00,
+                'balance_lbp' => 0,
+                'is_active' => true,
+            ]
+        );
+
+        // Update password if user already exists
+        if ($regularUser->wasRecentlyCreated === false) {
+            $regularUser->update([
+                'password' => Hash::make('password'),
+                'role' => 'user',
             ]);
         }
 
@@ -106,7 +138,8 @@ class DatabaseSeeder extends Seeder
         $this->call(ExchangeRateSeeder::class);
         
         $this->command->info('Users seeded successfully!');
-        $this->command->info('Regular User: test@example.com / password');
+        $this->command->info('Admin User: admin@example.com / password');
         $this->command->info('Agent User: agent@example.com / password');
+        $this->command->info('Client User: client@example.com / password');
     }
 }
