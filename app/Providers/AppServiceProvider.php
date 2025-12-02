@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
+use App\Auth\CustomSessionGuard;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,6 +25,29 @@ class AppServiceProvider extends ServiceProvider
     {
         // Set default string length to 191 for MySQL compatibility
         Schema::defaultStringLength(191);
+        
+        // Extend the session guard to use our custom guard with 24-hour remember token
+        Auth::extend('session', function ($app, $name, array $config) {
+            $provider = Auth::createUserProvider($config['provider'] ?? null);
+            
+            $guard = new CustomSessionGuard(
+                $name,
+                $provider,
+                $app['session'],
+                $app['request']
+            );
+
+            // When using the remember me functionality, we need to set the cookie jar
+            if (method_exists($guard, 'setCookieJar')) {
+                $guard->setCookieJar($app['cookie']);
+            }
+
+            if (method_exists($guard, 'setRequest')) {
+                $guard->setRequest($app->refresh('request', $guard, 'setRequest'));
+            }
+
+            return $guard;
+        });
         
         $this->ensureStorageDirectoriesExist();
         $this->cleanCacheIfNeeded();

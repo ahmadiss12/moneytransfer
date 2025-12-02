@@ -12,12 +12,11 @@ class Role
     /**
      * Handle an incoming request.
      * 
-     * Checks if the authenticated user's role is 'agent' or 'user'.
-     * Admins are not allowed through this middleware.
+     * Checks if the authenticated user's role matches the required role(s).
      *
      * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
      */
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, ...$roles): Response
     {
         if (!Auth::check()) {
             return redirect()->route('login');
@@ -25,9 +24,9 @@ class Role
 
         $user = Auth::user();
 
-        // Check if user role is 'agent' or 'user'
-        if ($user->role !== 'agent' && $user->role !== 'user') {
-            abort(403, 'Unauthorized access. This route is only accessible by agents and users.');
+        // Check if user role matches any of the required roles
+        if (!in_array($user->role, $roles)) {
+            abort(403, 'Unauthorized access. This route is not accessible with your current role.');
         }
 
         return $next($request);
