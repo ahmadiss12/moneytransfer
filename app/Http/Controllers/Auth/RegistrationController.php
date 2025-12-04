@@ -91,7 +91,10 @@ class RegistrationController extends Controller
         // Clear rate limiter on success
         RateLimiter::clear($request->throttleKey());
 
-        return redirect()->route('verify.whatsapp', ['user_id' => $user->id])
+        // Store user_id in session instead of URL for security
+        $request->session()->put('whatsapp_verification_user_id', $user->id);
+
+        return redirect()->route('verify.whatsapp')
             ->with('success', 'Account created! Please verify your WhatsApp number.');
     }
 

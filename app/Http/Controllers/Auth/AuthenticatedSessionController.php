@@ -26,7 +26,8 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
 
-        $request->session()->regenerate();
+        // Force session regeneration and delete old session to prevent session fixation
+        $request->session()->regenerate(true);
         session(['last_activity_time' => time()]);
 
         

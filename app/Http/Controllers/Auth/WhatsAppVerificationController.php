@@ -18,13 +18,22 @@ class WhatsAppVerificationController extends Controller
      */
     public function show(Request $request): View
     {
-        $userId = $request->query('user_id');
+        // Get user_id from session (more secure than URL parameter)
+        $userId = $request->session()->get('whatsapp_verification_user_id');
+        
+        // Fallback to query parameter for backward compatibility (if session not set)
+        if (!$userId) {
+            $userId = $request->query('user_id');
+        }
         
         if (!$userId) {
             abort(404, 'Invalid request.');
         }
 
         $user = User::findOrFail($userId);
+        
+        // Store in session for subsequent requests
+        $request->session()->put('whatsapp_verification_user_id', $userId);
 
         // If already verified, redirect to login
         if ($user->whatsapp_verified) {
@@ -41,11 +50,18 @@ class WhatsAppVerificationController extends Controller
     public function verify(Request $request): RedirectResponse
     {
         $request->validate([
-            'user_id' => 'required|exists:users,id',
             'otp' => 'required|string|size:6',
         ]);
 
-        $user = User::findOrFail($request->input('user_id'));
+        // Get user_id from session (more secure than form input)
+        $userId = $request->session()->get('whatsapp_verification_user_id');
+        
+        if (!$userId) {
+            return redirect()->route('login')
+                ->withErrors(['error' => 'Verification session expired. Please register again.']);
+        }
+
+        $user = User::findOrFail($userId);
 
         // Rate limiting
         $throttleKey = 'whatsapp-verify:' . $user->id . '|' . $request->ip();
@@ -92,6 +108,9 @@ class WhatsAppVerificationController extends Controller
         // Clear rate limiter
         RateLimiter::clear($throttleKey);
 
+        // Clear session data after successful verification
+        $request->session()->forget('whatsapp_verification_user_id');
+
         return redirect()->route('login')
             ->with('success', 'WhatsApp verified successfully! You can now login.');
     }
@@ -101,11 +120,15 @@ class WhatsAppVerificationController extends Controller
      */
     public function resend(Request $request): RedirectResponse
     {
-        $request->validate([
-            'user_id' => 'required|exists:users,id',
-        ]);
+        // Get user_id from session (more secure than form input)
+        $userId = $request->session()->get('whatsapp_verification_user_id');
+        
+        if (!$userId) {
+            return redirect()->route('login')
+                ->withErrors(['error' => 'Verification session expired. Please register again.']);
+        }
 
-        $user = User::findOrFail($request->input('user_id'));
+        $user = User::findOrFail($userId);
 
         // Rate limiting for resend
         $throttleKey = 'whatsapp-resend:' . $user->id . '|' . $request->ip();

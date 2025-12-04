@@ -22,6 +22,29 @@ class PhoneVerification extends Model
         ];
     }
 
+    /**
+     * Encrypt OTP when setting
+     */
+    public function setOtpAttribute($value): void
+    {
+        $this->attributes['otp'] = $value ? encrypt($value) : null;
+    }
+
+    /**
+     * Decrypt OTP when getting
+     */
+    public function getOtpAttribute($value): ?string
+    {
+        if (!$value) {
+            return null;
+        }
+        try {
+            return decrypt($value);
+        } catch (\Exception $e) { 
+            return $value;
+        }
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

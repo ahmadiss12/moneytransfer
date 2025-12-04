@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\UserRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 
@@ -53,6 +54,9 @@ class GoogleController extends Controller
                 }
                 
                 Auth::login($user);
+                
+                // Force session regeneration to prevent session fixation
+                request()->session()->regenerate(true);
                 
                 // Update last login
                 $user->update(['last_login_at' => now()]);
@@ -120,7 +124,7 @@ class GoogleController extends Controller
                 'social_id' => (string)$googleUser->id, // Store Google ID
                 'social_provider' => 'google', // Store provider
                 'phone' => $phone,
-                'password' => bcrypt(Str::random(32)), // Random password since they use Google
+                'password' => Hash::make(Str::random(32)), 
                 'account_type' => 'user', // Default to user for Google OAuth
                 'email_verified' => true, // Google emails are verified
                 'status' => 'pending_admin_approval', // Skip email and KYC, go straight to admin approval

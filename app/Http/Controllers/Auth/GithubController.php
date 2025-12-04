@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\UserRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 
@@ -53,6 +54,9 @@ class GithubController extends Controller
                 }
                 
                 Auth::login($user);
+                
+                // Force session regeneration to prevent session fixation
+                request()->session()->regenerate(true);
                 
                 // Update last login
                 $user->update(['last_login_at' => now()]);
@@ -119,7 +123,7 @@ class GithubController extends Controller
                 'social_id' => (string)$githubUser->id, // Store GitHub ID
                 'social_provider' => 'github', // Store provider
                 'phone' => $phone,
-                'password' => bcrypt(Str::random(32)), // Random password since they use GitHub
+                'password' => Hash::make(Str::random(32)), // Random password since they use GitHub
                 'account_type' => 'user', // Default to user for GitHub OAuth
                 'email_verified' => true, // GitHub emails are verified
                 'status' => 'pending_admin_approval', // Skip email and KYC, go straight to admin approval
