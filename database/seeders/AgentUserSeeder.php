@@ -24,10 +24,20 @@ class AgentUserSeeder extends Seeder
                 'role' => 'agent',
                 'phone' => '+1234567890',
                 'phone_verified' => true,
+                'whatsapp_verified' => true, // Set WhatsApp verified for seeded agent
+                'profile_completed' => true, // Set profile completed for seeded agent
                 'is_active' => true,
                 'email_verified_at' => now(),
             ]
         );
+
+        // Update agent if already exists to ensure WhatsApp verified and profile completed
+        if (!$agentUser->wasRecentlyCreated) {
+            $agentUser->update([
+                'whatsapp_verified' => true,
+                'profile_completed' => true,
+            ]);
+        }
 
         // Create agent profile if it doesn't exist
         if (!$agentUser->agent) {

@@ -119,6 +119,7 @@ class DashboardController extends Controller
             'completed_transfers' => 0,
         ];
         
+
         $recentTransfers = Transfer::where(function($query) use ($userId) {
                 $query->where('sender_id', $userId)
                       ->orWhere('receiver_id', $userId);
@@ -158,6 +159,13 @@ class DashboardController extends Controller
             'pending_lbp_total' => $pendingLbpTotal,
             'beneficiaries_count' => $beneficiariesCount,
         ]);
+
+        $recentTransfers = collect([]);
+        $recentBeneficiaries = collect([]);
+        $profileCompleted = auth()->user()->profile_completed ?? false;
+        
+        return view('user.dashboard', compact('stats', 'recentTransfers', 'recentBeneficiaries', 'profileCompleted'));
+
     }
 }
 

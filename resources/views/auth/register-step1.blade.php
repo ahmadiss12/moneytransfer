@@ -30,41 +30,6 @@
     <form method="POST" action="{{ route('register.store') }}" id="registerForm">
         @csrf
 
-        <!-- First Name -->
-        <div class="form-group">
-            <label for="first_name" class="form-label">First Name</label>
-            <input 
-                id="first_name" 
-                class="form-input" 
-                type="text" 
-                name="first_name" 
-                value="{{ old('first_name') }}" 
-                required 
-                autofocus 
-                placeholder="John"
-            />
-            @error('first_name')
-                <div class="error-message">{{ $message }}</div>
-            @enderror
-        </div>
-
-        <!-- Last Name -->
-        <div class="form-group">
-            <label for="last_name" class="form-label">Last Name</label>
-            <input 
-                id="last_name" 
-                class="form-input" 
-                type="text" 
-                name="last_name" 
-                value="{{ old('last_name') }}" 
-                required 
-                placeholder="Doe"
-            />
-            @error('last_name')
-                <div class="error-message">{{ $message }}</div>
-            @enderror
-        </div>
-
         <!-- Email -->
         <div class="form-group">
             <label for="email" class="form-label">Email Address</label>

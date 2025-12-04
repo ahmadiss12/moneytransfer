@@ -3,6 +3,9 @@
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SecureFileController;
 use App\Http\Controllers\SupportController;
+use App\Http\Controllers\ChatbotController;
+use App\Http\Controllers\AgentController;
+
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -21,7 +24,8 @@ Route::get('/', function () {
 });
 
 // User routes - only accessible by users
-Route::middleware(['auth', 'role:user'])->group(function () {
+// Dashboard accessible even without profile completion (middleware allows it)
+Route::middleware(['auth', 'role:user', 'profile.completed'])->group(function () {
     Route::get('/user/dashboard', [App\Http\Controllers\User\DashboardController::class, 'index'])->name('user.dashboard');
     Route::get('/dashboard', [App\Http\Controllers\User\DashboardController::class, 'index'])->name('dashboard');
     
@@ -46,7 +50,8 @@ Route::middleware(['auth', 'role:user'])->group(function () {
 });
 
 // Agent routes - only accessible by agents
-Route::middleware(['auth', 'role:agent'])->group(function () {
+// Dashboard accessible even without profile completion (middleware allows it)
+Route::middleware(['auth', 'role:agent', 'profile.completed'])->group(function () {
     Route::get('/agent/dashboard', [App\Http\Controllers\Agent\AgentDashboardController::class, 'index'])->name('agent.dashboard');
     Route::get('/agent-dashboard', [App\Http\Controllers\Agent\AgentDashboardController::class, 'index']);
 });
@@ -117,5 +122,11 @@ Route::middleware('auth')->group(function () {
 Route::get('/support', [SupportController::class, 'showForm'])->name('support.form');
 Route::post('/support', [SupportController::class, 'submitForm'])->name('support.submit');
 
+// Chatbot route - accessible by everyone (guests and authenticated users)
+Route::post('/chatbot/message', [ChatbotController::class, 'sendMessage'])->name('chatbot.message');
+
+// Agent map and geo routes - accessible by everyone (guests and authenticated users)
+Route::get('/agents/map', [AgentController::class, 'map']) ->name('agents.map'); // returns blade view with Google Maps
+Route::get('/agents/geo', [AgentController::class, 'geo'])->name('agents.geo'); // returns JSON of agents with lat/lng
 require __DIR__.'/auth.php';
 require __DIR__.'/agent.php';

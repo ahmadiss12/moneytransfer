@@ -9,6 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/chatbot.css') }}">
     <script src="{{ asset('js/script.js') }}"></script>
 </head>
 <body class="antialiased">
@@ -194,6 +195,12 @@
             </div>
         </main>
     </div>
+    
+    <!-- Floating Chatbot Widget -->
+    @include('components.chatbot-widget')
+    
+    <!-- Chatbot JavaScript -->
+    <script src="{{ asset('js/chatbot.js') }}"></script>
 </body>
 </html>
 

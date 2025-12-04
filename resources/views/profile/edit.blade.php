@@ -13,6 +13,7 @@
     
     <!-- Scripts -->
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/chatbot.css') }}">
     <script src="{{ asset('js/script.js') }}"></script>
 </head>
 <body class="antialiased">
@@ -127,6 +128,12 @@
             </div>
         </main>
     </div>
+    
+    <!-- Floating Chatbot Widget -->
+    @include('components.chatbot-widget')
+    
+    <!-- Chatbot JavaScript -->
+    <script src="{{ asset('js/chatbot.js') }}"></script>
 </body>
 </html>
 

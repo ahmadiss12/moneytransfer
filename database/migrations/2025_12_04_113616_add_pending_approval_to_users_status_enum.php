@@ -1,0 +1,31 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        // Modify the enum to include 'pending_approval'
+        DB::statement("ALTER TABLE users MODIFY COLUMN status ENUM('active', 'blocked', 'pending_approval') DEFAULT 'active'");
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        // Revert back to original enum values
+        // First, update any pending_approval statuses to active
+        DB::table('users')->where('status', 'pending_approval')->update(['status' => 'active']);
+        
+        // Then modify enum back
+        DB::statement("ALTER TABLE users MODIFY COLUMN status ENUM('active', 'blocked') DEFAULT 'active'");
+    }
+};

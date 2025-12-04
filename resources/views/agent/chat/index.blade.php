@@ -9,67 +9,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/chatbot.css') }}">
     <script src="{{ asset('js/script.js') }}"></script>
     <!-- Laravel Echo and Pusher JS for WebSockets -->
     <script src="https://js.pusher.com/8.2.0/pusher.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/laravel-echo@1.16.1/dist/echo.iife.min.js"></script>
-    <style>
-        .chat-container {
-            display: flex;
-            flex-direction: column;
-            height: calc(100vh - 200px);
-            max-height: 800px;
-        }
-        .chat-messages {
-            flex: 1;
-            overflow-y: auto;
-            padding: 1rem;
-            background: #f9fafb;
-            border-radius: 0.5rem;
-            margin-bottom: 1rem;
-        }
-        .message {
-            margin-bottom: 1rem;
-            display: flex;
-            flex-direction: column;
-        }
-        .message.sent {
-            align-items: flex-end;
-        }
-        .message.received {
-            align-items: flex-start;
-        }
-        .message-bubble {
-            max-width: 70%;
-            padding: 0.75rem 1rem;
-            border-radius: 1rem;
-            word-wrap: break-word;
-        }
-        .message.sent .message-bubble {
-            background: #3b82f6;
-            color: white;
-        }
-        .message.received .message-bubble {
-            background: white;
-            color: #374151;
-            border: 1px solid #e5e7eb;
-        }
-        .message-time {
-            font-size: 0.75rem;
-            color: #6b7280;
-            margin-top: 0.25rem;
-        }
-        .chat-input-form {
-            display: flex;
-            gap: 0.5rem;
-        }
-        .chat-input {
-            flex: 1;
-            padding: 0.75rem;
-            border: 1px solid #d1d5db;
-            border-radius: 0.5rem;
-        }
-    </style>
 </head>
 <body class="antialiased">
     <div class="dashboard-container">
@@ -151,7 +95,7 @@
             @endif
 
             @if($admin)
-            <div class="content-card">
+            <div class="content-card" style="padding: 0; border: none; box-shadow: none;">
                 <div class="chat-container">
                     <div class="chat-messages" id="chatMessages">
                         @foreach($messages as $message)
@@ -173,7 +117,7 @@
                     <form id="chatForm" class="chat-input-form">
                         @csrf
                         <input type="text" id="messageInput" name="message" class="chat-input" placeholder="Type your message..." required>
-                        <button type="submit" id="sendButton" style="padding: 0.75rem 1.5rem; background: #3b82f6; color: white; border: none; border-radius: 0.5rem; font-weight: 600; cursor: pointer;">Send</button>
+                        <button type="submit" id="sendButton">Send</button>
                     </form>
                 </div>
             </div>
@@ -233,6 +177,8 @@
             const messageDiv = document.createElement('div');
             messageDiv.className = `message ${isSent ? 'sent' : 'received'}`;
             messageDiv.setAttribute('data-message-id', data.id);
+            messageDiv.style.opacity = '0';
+            messageDiv.style.transform = 'translateY(10px)';
             messageDiv.innerHTML = `
                 <div class="message-bubble">
                     ${escapeHtml(data.message)}
@@ -243,6 +189,14 @@
             `;
 
             chatMessages.appendChild(messageDiv);
+            
+            // Animate message appearance
+            requestAnimationFrame(() => {
+                messageDiv.style.transition = 'all 0.3s ease-out';
+                messageDiv.style.opacity = '1';
+                messageDiv.style.transform = 'translateY(0)';
+            });
+            
             scrollToBottom();
         }
 

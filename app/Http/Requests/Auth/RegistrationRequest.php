@@ -27,10 +27,8 @@ class RegistrationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'first_name' => 'required|string|max:255',
-            'last_name'  => 'required|string|max:255',
-            'email'      => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email', 'unique:user_requests,email'],
-            'phone_number' => ['required', 'string', 'starts_with:+961', 'max:20', 'unique:users,phone', 'unique:user_requests,phone'],
+            'email'      => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
+            'phone_number' => ['required', 'string', 'max:20'],
             'password'   => ['required', 'confirmed', Rules\Password::defaults()],
             'account_type' => 'required|in:user,agent',
         ];

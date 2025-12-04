@@ -10,26 +10,17 @@ use App\Http\Controllers\Auth\RegistrationController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
-    // Registration Step 1
+    // Registration
     Route::get('register', [RegistrationController::class, 'showStep1'])->name('register');
     Route::post('register', [RegistrationController::class, 'storeStep1'])->name('register.store');
 
-    // Verification Email Sent Page
-    Route::get('verify-email/sent', function () {
-        return view('auth.verify-email-sent');
-    })->name('verify.email.sent');
-
-    // Email Verification Link
-    Route::get('verify-email/{token}', [RegistrationController::class, 'verifyEmail'])
-        ->name('verify.email');
-
-    // KYC Pages
-    Route::get('register/kyc', [RegistrationController::class, 'showKyc'])->name('register.kyc');
-    Route::post('register/kyc', [RegistrationController::class, 'storeKyc'])->name('register.kyc.store');
-
-    // Pending Approval
-    Route::get('pending-approval', fn() => view('auth.pending-approval'))
-        ->name('pending.approval');
+    // WhatsApp Verification
+    Route::get('verify-whatsapp', [\App\Http\Controllers\Auth\WhatsAppVerificationController::class, 'show'])
+        ->name('verify.whatsapp');
+    Route::post('verify-whatsapp', [\App\Http\Controllers\Auth\WhatsAppVerificationController::class, 'verify'])
+        ->name('verify.whatsapp.store');
+    Route::post('verify-whatsapp/resend', [\App\Http\Controllers\Auth\WhatsAppVerificationController::class, 'resend'])
+        ->name('verify.whatsapp.resend');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
@@ -70,7 +61,11 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-
+    // Complete Profile (accessible even if profile not completed)
+    Route::get('complete-profile', [\App\Http\Controllers\Auth\CompleteProfileController::class, 'show'])
+        ->name('complete-profile');
+    Route::post('complete-profile', [\App\Http\Controllers\Auth\CompleteProfileController::class, 'store'])
+        ->name('complete-profile.store');
 
     Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])
         ->name('password.confirm');

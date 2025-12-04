@@ -37,8 +37,18 @@ class DatabaseSeeder extends Seeder
                 'id_back_path' => 'dummy/path/admin_id_back.jpg',
                 'status' => 'active',
                 'email_verified_at' => now(),
+                'whatsapp_verified' => true, // Admin doesn't need WhatsApp verification
+                'profile_completed' => true, // Admin profile is considered complete
             ]
         );
+
+        // Update admin if already exists to ensure WhatsApp verified
+        if (!$admin->wasRecentlyCreated) {
+            $admin->update([
+                'whatsapp_verified' => true,
+                'profile_completed' => true,
+            ]);
+        }
 
         // Create or update agent user
         $agentUser = User::firstOrCreate(
@@ -61,6 +71,8 @@ class DatabaseSeeder extends Seeder
                 'selfie_path' => 'dummy/path/agent_selfie.jpg',
                 'status' => 'active',
                 'email_verified_at' => now(),
+                'whatsapp_verified' => true, // Set WhatsApp verified for seeded agent
+                'profile_completed' => true, // Set profile completed for seeded agent
                 'balance' => 5000.00, // Agent account balance in USD
                 'balance_lbp' => 0.00,
             ]
@@ -71,6 +83,8 @@ class DatabaseSeeder extends Seeder
             $agentUser->update([
                 'password' => Hash::make('password'),
                 'role' => 'agent',
+                'whatsapp_verified' => true,
+                'profile_completed' => true,
                 'balance' => 5000.00,
                 'balance_lbp' => 0.00,
             ]);
@@ -115,6 +129,8 @@ class DatabaseSeeder extends Seeder
                 'selfie_path' => 'dummy/path/client_selfie.jpg',
                 'status' => 'active',
                 'email_verified_at' => now(),
+                'whatsapp_verified' => true, // Set WhatsApp verified for seeded user
+                'profile_completed' => true, // Set profile completed for seeded user
                 'balance' => 2000.00, // Client account balance in USD
                 'balance_lbp' => 0.00,
             ]
@@ -125,6 +141,8 @@ class DatabaseSeeder extends Seeder
             $regularUser->update([
                 'password' => Hash::make('password'),
                 'role' => 'user',
+                'whatsapp_verified' => true,
+                'profile_completed' => true,
                 'balance' => 2000.00,
                 'balance_lbp' => 0.00,
             ]);
