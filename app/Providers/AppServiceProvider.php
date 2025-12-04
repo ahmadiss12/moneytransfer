@@ -55,8 +55,6 @@ class AppServiceProvider extends ServiceProvider
         $this->ensureStorageDirectoriesExist();
         $this->cleanCacheIfNeeded();
 
-        $this->checkBuildDirectory();
-
         Gate::policy(Beneficiary::class, BeneficiaryPolicy::class);
 
     }
