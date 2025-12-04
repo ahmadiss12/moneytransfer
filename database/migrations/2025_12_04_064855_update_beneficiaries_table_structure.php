@@ -12,14 +12,52 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Check if the index exists and if it's used by a foreign key
         if (Schema::hasColumn('beneficiaries', 'is_active')) {
-            Schema::table('beneficiaries', function (Blueprint $table) {
-                try {
-                    $table->dropIndex('beneficiaries_user_id_is_active_index');
-                } catch (\Throwable $e) {
-                    // Index might not exist; ignore.
+            // Check if transfers table has foreign key to beneficiaries
+            try {
+                $transfersForeignKeys = DB::select("
+                    SELECT CONSTRAINT_NAME 
+                    FROM information_schema.KEY_COLUMN_USAGE 
+                    WHERE TABLE_SCHEMA = DATABASE() 
+                    AND TABLE_NAME = 'transfers' 
+                    AND COLUMN_NAME = 'beneficiary_id'
+                    AND CONSTRAINT_NAME != 'PRIMARY'
+                ");
+                
+                // Temporarily drop foreign keys from transfers that reference beneficiaries
+                foreach ($transfersForeignKeys as $fk) {
+                    try {
+                        Schema::table('transfers', function (Blueprint $table) use ($fk) {
+                            $table->dropForeign([$fk->CONSTRAINT_NAME]);
+                        });
+                    } catch (\Throwable $e) {
+                        // Foreign key might not exist or have different name
+                    }
                 }
-            });
+            } catch (\Throwable $e) {
+                // Ignore errors when checking for foreign keys
+            }
+            
+            // Now try to drop the index
+            try {
+                Schema::table('beneficiaries', function (Blueprint $table) {
+                    $table->dropIndex('beneficiaries_user_id_is_active_index');
+                });
+            } catch (\Throwable $e) {
+                // Index might not exist or is still used; ignore.
+            }
+            
+            // Re-add foreign keys if they were dropped
+            if (!empty($transfersForeignKeys)) {
+                try {
+                    Schema::table('transfers', function (Blueprint $table) {
+                        $table->foreign('beneficiary_id')->references('id')->on('beneficiaries')->onDelete('cascade');
+                    });
+                } catch (\Throwable $e) {
+                    // Foreign key might already exist
+                }
+            }
         }
 
         Schema::table('beneficiaries', function (Blueprint $table) {

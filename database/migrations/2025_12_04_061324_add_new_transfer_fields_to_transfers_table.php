@@ -67,21 +67,29 @@ return new class extends Migration
                     $table->dropForeign([$foreignKeyName]);
                 });
             } catch (\Exception $e) {
-                // Foreign key might have different name format
+                // Foreign key might have different name format or already dropped
             }
         }
 
         // Modify column to be nullable (only if it's not already nullable)
-        $columnInfo = DB::select("SHOW COLUMNS FROM transfers WHERE Field = 'beneficiary_id'");
-        if (!empty($columnInfo) && $columnInfo[0]->Null === 'NO') {
-            DB::statement('ALTER TABLE transfers MODIFY beneficiary_id BIGINT UNSIGNED NULL');
+        try {
+            $columnInfo = DB::select("SHOW COLUMNS FROM transfers WHERE Field = 'beneficiary_id'");
+            if (!empty($columnInfo) && $columnInfo[0]->Null === 'NO') {
+                DB::statement('ALTER TABLE transfers MODIFY beneficiary_id BIGINT UNSIGNED NULL');
+            }
+        } catch (\Exception $e) {
+            // Column might already be nullable
         }
 
-        // Re-add foreign key constraint (only if it was dropped)
-        if ($foreignKeyName) {
-            Schema::table('transfers', function (Blueprint $table) {
-                $table->foreign('beneficiary_id')->references('id')->on('beneficiaries')->onDelete('cascade');
-            });
+        // Re-add foreign key constraint only if it doesn't already exist
+        if ($foreignKeyName && !$this->foreignKeyExists('transfers', 'beneficiary_id')) {
+            try {
+                Schema::table('transfers', function (Blueprint $table) {
+                    $table->foreign('beneficiary_id')->references('id')->on('beneficiaries')->onDelete('cascade');
+                });
+            } catch (\Exception $e) {
+                // Foreign key might already exist
+            }
         }
     }
 
@@ -159,6 +167,28 @@ return new class extends Migration
             return !empty($result) ? $result[0]->CONSTRAINT_NAME : null;
         } catch (\Exception $e) {
             return null;
+        }
+    }
+
+    /**
+     * Check if a foreign key exists
+     */
+    private function foreignKeyExists($table, $column): bool
+    {
+        try {
+            $result = DB::select("
+                SELECT CONSTRAINT_NAME 
+                FROM information_schema.KEY_COLUMN_USAGE 
+                WHERE TABLE_SCHEMA = DATABASE() 
+                AND TABLE_NAME = ? 
+                AND COLUMN_NAME = ? 
+                AND CONSTRAINT_NAME != 'PRIMARY'
+                LIMIT 1
+            ", [$table, $column]);
+            
+            return !empty($result);
+        } catch (\Exception $e) {
+            return false;
         }
     }
 };
