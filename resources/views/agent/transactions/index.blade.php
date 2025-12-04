@@ -217,7 +217,7 @@
                                         <span class="status-badge status-{{ $transfer->status }}">{{ ucfirst($transfer->status) }}</span>
                                     </div>
                                     <div class="transfer-actions">
-                                        <a href="{{ route('agent.transactions.show', $transfer) }}" class="action-link">View</a>
+                                        <a href="{{ route('agent.transactions.show', encryptId($transfer->id)) }}" class="action-link">View</a>
                                     </div>
                                 </div>
                             @endforeach

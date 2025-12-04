@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AgentCommission;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class AgentCommissionController extends Controller
 {
@@ -47,8 +48,32 @@ class AgentCommissionController extends Controller
     /**
      * Display the specified commission
      */
-    public function show(AgentCommission $commission)
+    public function show(Request $request, $encryptedCommissionId)
     {
+      
+        try {
+            $commissionId = decryptId($encryptedCommissionId);
+        } catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
+       
+            Log::channel('custom')->warning('URL Tampering Detected - Invalid encrypted commission ID', [
+                'user_id' => Auth::id(),
+                'encrypted_value' => $encryptedCommissionId,
+                'ip' => $request->ip(),
+                'route' => $request->path(),
+                'url' => $request->fullUrl(),
+            ]);
+            abort(403, 'Invalid or tampered URL.');
+        } catch (\Exception $e) {
+            Log::channel('custom')->warning('Suspicious encrypted commission ID access attempt', [
+                'encrypted_value' => $encryptedCommissionId,
+                'ip' => $request->ip(),
+                'route' => $request->path(),
+                'error' => $e->getMessage(),
+            ]);
+            abort(403, 'Invalid or tampered URL.');
+        }
+
+        $commission = AgentCommission::findOrFail($commissionId);
         $user = Auth::user();
         $agent = $user->agent;
         

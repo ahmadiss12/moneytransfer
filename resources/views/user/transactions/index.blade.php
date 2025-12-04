@@ -234,7 +234,7 @@
                             default => 'Transfer',
                         };
                     @endphp
-                    <a href="{{ route('transactions.show', $transaction->id) }}" class="transaction-row">
+                    <a href="{{ route('transactions.show', encryptId($transaction->id)) }}" class="transaction-row">
                         <div class="transaction-left">
                             <div class="transaction-type">{{ $typeLabel }}</div>
                             <div class="transaction-phone">{{ $phone }}</div>

@@ -5,13 +5,17 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Models\Transfer;
 use Carbon\Carbon;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class TransactionController extends Controller
 {
+    use AuthorizesRequests;
+
     public function index(Request $request)
     {
         $user = Auth::user();
@@ -28,14 +32,46 @@ class TransactionController extends Controller
         ]);
     }
 
-    public function show(Request $request, int $id)
+    public function show(Request $request, $encryptedId)
     {
-        $userId = Auth::id();
-        $transaction = Transfer::with(['sender', 'receiver'])
-            ->where(function ($q) use ($userId) {
-                $q->where('sender_id', $userId)->orWhere('receiver_id', $userId);
-            })
-            ->findOrFail($id);
+        // Decrypt the ID from URL
+        try {
+            $id = decryptId($encryptedId);
+        } catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
+            // Log URL tampering attempt
+            Log::channel('custom')->warning('URL Tampering Detected - Invalid encrypted transaction ID', [
+                'user_id' => Auth::id(),
+                'encrypted_value' => $encryptedId,
+                'ip' => $request->ip(),
+                'route' => $request->path(),
+                'url' => $request->fullUrl(),
+            ]);
+            abort(403, 'Invalid or tampered URL.');
+        } catch (\Exception $e) {
+            Log::channel('custom')->warning('Suspicious encrypted ID access attempt', [
+                'encrypted_value' => $encryptedId,
+                'ip' => $request->ip(),
+                'route' => $request->path(),
+                'error' => $e->getMessage(),
+            ]);
+            abort(403, 'Invalid or tampered URL.');
+        }
+
+        $transaction = Transfer::with(['sender', 'receiver'])->findOrFail($id);
+        
+        // Authorization check: Ensure user can only view their own transactions
+        try {
+            $this->authorize('view', $transaction);
+        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+            // Log unauthorized access attempt
+            Log::channel('custom')->warning('Unauthorized transaction access attempt', [
+                'user_id' => Auth::id(),
+                'transfer_id' => $id,
+                'ip' => $request->ip(),
+                'url' => $request->fullUrl(),
+            ]);
+            abort(403, 'Unauthorized. You can only view your own transactions.');
+        }
 
         return view('user.transactions.show', [
             'transaction' => $transaction,

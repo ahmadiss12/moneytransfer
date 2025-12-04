@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Crypt;
 
 class Beneficiary extends Model
 {
@@ -47,6 +49,66 @@ class Beneficiary extends Model
     public function getFullNameAttribute(): string
     {
         return trim("{$this->first_name} {$this->last_name}");
+    }
+
+    /**
+     * Encrypt sensitive fields before storing, decrypt when retrieving.
+     * Fields: first_name, last_name, phone, notes
+     */
+    protected function firstName(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => $value ? (function() use ($value) {
+                try {
+                    return Crypt::decryptString($value);
+                } catch (\Exception $e) {
+                    return $value;
+                }
+            })() : null,
+            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
+        );
+    }
+
+    protected function lastName(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => $value ? (function() use ($value) {
+                try {
+                    return Crypt::decryptString($value);
+                } catch (\Exception $e) {
+                    return $value;
+                }
+            })() : null,
+            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
+        );
+    }
+
+    protected function phone(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => $value ? (function() use ($value) {
+                try {
+                    return Crypt::decryptString($value);
+                } catch (\Exception $e) {
+                    return $value;
+                }
+            })() : null,
+            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
+        );
+    }
+
+    protected function notes(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => $value ? (function() use ($value) {
+                try {
+                    return Crypt::decryptString($value);
+                } catch (\Exception $e) {
+                    return $value;
+                }
+            })() : null,
+            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
+        );
     }
 }
 

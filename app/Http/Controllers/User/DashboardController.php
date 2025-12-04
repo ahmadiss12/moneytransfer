@@ -4,13 +4,29 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use App\Models\Transfer;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class DashboardController extends Controller
 {
+    use AuthorizesRequests;
+
     public function index()
     {
         $user = Auth::user();
+        
+        // Authorization check: Ensure user can only access their own dashboard
+        if (!$user || !$user->isUser()) {
+            Log::channel('custom')->warning('Unauthorized dashboard access attempt', [
+                'user_id' => $user?->id,
+                'role' => $user?->role,
+                'ip' => request()->ip(),
+                'url' => request()->fullUrl(),
+            ]);
+            abort(403, 'Unauthorized. Only users can access this dashboard.');
+        }
+        
         $userId = $user->id;
 
         // Total Sent (USD) - wallet_to_wallet OR cash_out, status: completed, received, or pending

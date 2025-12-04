@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Crypt;
 
 class Message extends Model
 {
@@ -31,5 +33,23 @@ class Message extends Model
     public function toUser()
     {
         return $this->belongsTo(User::class, 'to_user_id');
+    }
+
+    /**
+     * Encrypt sensitive fields before storing, decrypt when retrieving.
+     * Fields: message (private messages)
+     */
+    protected function message(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => $value ? (function() use ($value) {
+                try {
+                    return Crypt::decryptString($value);
+                } catch (\Exception $e) {
+                    return $value;
+                }
+            })() : null,
+            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
+        );
     }
 }

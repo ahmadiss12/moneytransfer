@@ -156,7 +156,7 @@
                                     @foreach($users as $user)
                                         <tr style="border-bottom: 1px solid #f3f4f6;">
                                             <td style="padding: 1rem;">
-                                                <a href="{{ route('admin.users.show', $user->id) }}" style="text-decoration: none; color: #3b82f6; font-weight: 500;">
+                                                <a href="{{ route('admin.users.show', encryptId($user->id)) }}" style="text-decoration: none; color: #3b82f6; font-weight: 500;">
                                                     {{ $user->first_name }} {{ $user->last_name }}
                                                 </a>
                                             </td>

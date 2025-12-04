@@ -4,15 +4,31 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class AdminUserController extends Controller
 {
+    use AuthorizesRequests;
+
     /**
      * Display a listing of users.
      */
     public function index(Request $request)
     {
+        // Authorization check: Only admins can view user list
+        try {
+            $this->authorize('viewAny', User::class);
+        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+            Log::channel('custom')->warning('Unauthorized user list access attempt', [
+                'user_id' => auth()->id(),
+                'ip' => $request->ip(),
+                'url' => $request->fullUrl(),
+            ]);
+            abort(403, 'Unauthorized. Only admins can view user list.');
+        }
+        
         $query = User::where('role', 'user');
         
         // Search functionality
@@ -39,9 +55,45 @@ class AdminUserController extends Controller
     /**
      * Display the specified user.
      */
-    public function show($id)
+    public function show(Request $request, $encryptedId)
     {
+        // Decrypt the user ID from URL
+        try {
+            $id = decryptId($encryptedId);
+        } catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
+            // Log URL tampering attempt
+            Log::channel('custom')->warning('URL Tampering Detected - Invalid encrypted user ID', [
+                'user_id' => auth()->id(),
+                'encrypted_value' => $encryptedId,
+                'ip' => $request->ip(),
+                'route' => $request->path(),
+                'url' => $request->fullUrl(),
+            ]);
+            abort(403, 'Invalid or tampered URL.');
+        } catch (\Exception $e) {
+            Log::channel('custom')->warning('Suspicious encrypted user ID access attempt', [
+                'encrypted_value' => $encryptedId,
+                'ip' => $request->ip(),
+                'route' => $request->path(),
+                'error' => $e->getMessage(),
+            ]);
+            abort(403, 'Invalid or tampered URL.');
+        }
+
         $user = User::findOrFail($id);
+        
+        // Authorization check: Only admins can view user details
+        try {
+            $this->authorize('view', $user);
+        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+            Log::channel('custom')->warning('Unauthorized user view attempt', [
+                'user_id' => auth()->id(),
+                'target_user_id' => $id,
+                'ip' => $request->ip(),
+                'url' => $request->fullUrl(),
+            ]);
+            abort(403, 'Unauthorized. Only admins can view user details.');
+        }
         
         if ($user->role !== 'user') {
             return redirect()->route('admin.users.index')
@@ -78,9 +130,22 @@ class AdminUserController extends Controller
     /**
      * Deactivate a user.
      */
-    public function deactivate($id)
+    public function deactivate(Request $request, $id)
     {
         $user = User::findOrFail($id);
+        
+        // Authorization check: Only admins can manage user status
+        try {
+            $this->authorize('manageStatus', $user);
+        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+            Log::channel('custom')->warning('Unauthorized user deactivation attempt', [
+                'user_id' => auth()->id(),
+                'target_user_id' => $id,
+                'ip' => $request->ip(),
+                'url' => $request->fullUrl(),
+            ]);
+            abort(403, 'Unauthorized. Only admins can manage user status.');
+        }
         
         if ($user->role !== 'user') {
             return redirect()->back()
@@ -96,9 +161,22 @@ class AdminUserController extends Controller
     /**
      * Activate a user.
      */
-    public function activate($id)
+    public function activate(Request $request, $id)
     {
         $user = User::findOrFail($id);
+        
+        // Authorization check: Only admins can manage user status
+        try {
+            $this->authorize('manageStatus', $user);
+        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+            Log::channel('custom')->warning('Unauthorized user activation attempt', [
+                'user_id' => auth()->id(),
+                'target_user_id' => $id,
+                'ip' => $request->ip(),
+                'url' => $request->fullUrl(),
+            ]);
+            abort(403, 'Unauthorized. Only admins can manage user status.');
+        }
         
         if ($user->role !== 'user') {
             return redirect()->back()

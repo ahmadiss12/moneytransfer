@@ -163,7 +163,7 @@
                                         <p class="transfer-date">{{ $commission->created_at ? $commission->created_at->format('M d, Y H:i') : 'N/A' }}</p>
                                     </div>
                                     <div class="transfer-actions">
-                                        <a href="{{ route('agent.commissions.show', $commission) }}" class="action-link">View</a>
+                                        <a href="{{ route('agent.commissions.show', encryptId($commission->id)) }}" class="action-link">View</a>
                                     </div>
                                 </div>
                             @endforeach

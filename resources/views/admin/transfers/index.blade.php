@@ -175,7 +175,7 @@
                                             </td>
                                             <td style="padding: 1rem;">{{ $transfer->created_at->format('M d, Y H:i') }}</td>
                                             <td style="padding: 1rem;">
-                                                <a href="{{ route('admin.transfers.show', $transfer->id) }}" style="padding: 0.5rem 1rem; background: #3b82f6; color: white; border: none; border-radius: 0.25rem; text-decoration: none; font-size: 0.875rem;">View</a>
+                                                <a href="{{ route('admin.transfers.show', encryptId($transfer->id)) }}" style="padding: 0.5rem 1rem; background: #3b82f6; color: white; border: none; border-radius: 0.25rem; text-decoration: none; font-size: 0.875rem;">View</a>
                                             </td>
                                         </tr>
                                     @endforeach

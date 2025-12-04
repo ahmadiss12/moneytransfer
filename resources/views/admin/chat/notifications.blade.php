@@ -99,7 +99,7 @@
                     @if($agentsWithMessages->count() > 0)
                         <div style="display: flex; flex-direction: column; gap: 1rem;">
                             @foreach($agentsWithMessages as $agent)
-                                <a href="{{ route('admin.chat.show', $agent->id) }}" style="text-decoration: none; color: inherit; display: block; padding: 1rem; border: 1px solid #e5e7eb; border-radius: 0.5rem; transition: background 0.2s;" onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='white'">
+                                <a href="{{ route('admin.chat.show', encryptId($agent->id)) }}" style="text-decoration: none; color: inherit; display: block; padding: 1rem; border: 1px solid #e5e7eb; border-radius: 0.5rem; transition: background 0.2s;" onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='white'">
                                     <div style="display: flex; justify-content: space-between; align-items: start;">
                                         <div style="display: flex; gap: 1rem; flex: 1;">
                                             <div style="width: 48px; height: 48px; border-radius: 50%; background: #3b82f6; color: white; display: flex; align-items: center; justify-content: center; font-weight: 600;">

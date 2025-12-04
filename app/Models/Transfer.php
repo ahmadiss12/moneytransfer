@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Crypt;
 
 class Transfer extends Model
 {
@@ -145,6 +147,166 @@ class Transfer extends Model
             'status' => 'failed',
             'failed_at' => now(),
         ]);
+    }
+
+    /**
+     * Encrypt sensitive fields before storing, decrypt when retrieving.
+     * Fields: sender_phone, sender_name, receiver_phone, receiver_name, 
+     * sender_id_front, sender_id_back, receiver_id_front, receiver_id_back,
+     * receiver_first_name, receiver_last_name, description
+     */
+    protected function senderPhone(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => $value ? (function() use ($value) {
+                try {
+                    return Crypt::decryptString($value);
+                } catch (\Exception $e) {
+                    return $value;
+                }
+            })() : null,
+            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
+        );
+    }
+
+    protected function senderName(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => $value ? (function() use ($value) {
+                try {
+                    return Crypt::decryptString($value);
+                } catch (\Exception $e) {
+                    return $value;
+                }
+            })() : null,
+            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
+        );
+    }
+
+    protected function receiverPhone(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => $value ? (function() use ($value) {
+                try {
+                    return Crypt::decryptString($value);
+                } catch (\Exception $e) {
+                    return $value;
+                }
+            })() : null,
+            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
+        );
+    }
+
+    protected function receiverName(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => $value ? (function() use ($value) {
+                try {
+                    return Crypt::decryptString($value);
+                } catch (\Exception $e) {
+                    return $value;
+                }
+            })() : null,
+            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
+        );
+    }
+
+    protected function senderIdFront(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => $value ? (function() use ($value) {
+                try {
+                    return Crypt::decryptString($value);
+                } catch (\Exception $e) {
+                    return $value;
+                }
+            })() : null,
+            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
+        );
+    }
+
+    protected function senderIdBack(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => $value ? (function() use ($value) {
+                try {
+                    return Crypt::decryptString($value);
+                } catch (\Exception $e) {
+                    return $value;
+                }
+            })() : null,
+            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
+        );
+    }
+
+    protected function receiverIdFront(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => $value ? (function() use ($value) {
+                try {
+                    return Crypt::decryptString($value);
+                } catch (\Exception $e) {
+                    return $value;
+                }
+            })() : null,
+            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
+        );
+    }
+
+    protected function receiverIdBack(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => $value ? (function() use ($value) {
+                try {
+                    return Crypt::decryptString($value);
+                } catch (\Exception $e) {
+                    return $value;
+                }
+            })() : null,
+            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
+        );
+    }
+
+    protected function receiverFirstName(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => $value ? (function() use ($value) {
+                try {
+                    return Crypt::decryptString($value);
+                } catch (\Exception $e) {
+                    return $value;
+                }
+            })() : null,
+            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
+        );
+    }
+
+    protected function receiverLastName(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => $value ? (function() use ($value) {
+                try {
+                    return Crypt::decryptString($value);
+                } catch (\Exception $e) {
+                    return $value;
+                }
+            })() : null,
+            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
+        );
+    }
+
+    protected function description(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => $value ? (function() use ($value) {
+                try {
+                    return Crypt::decryptString($value);
+                } catch (\Exception $e) {
+                    return $value;
+                }
+            })() : null,
+            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
+        );
     }
 }
 

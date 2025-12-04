@@ -41,7 +41,7 @@ Route::middleware(['auth', 'role:user', 'profile.completed'])->group(function ()
     // Transactions (user history)
     Route::get('/transactions', [App\Http\Controllers\User\TransactionController::class, 'index'])->name('transactions.index');
     Route::get('/transactions/export/excel', [App\Http\Controllers\User\TransactionController::class, 'exportExcel'])->name('transactions.exportExcel');
-    Route::get('/transactions/{id}', [App\Http\Controllers\User\TransactionController::class, 'show'])->name('transactions.show');
+    Route::get('/transactions/{encryptedId}', [App\Http\Controllers\User\TransactionController::class, 'show'])->name('transactions.show');
 
     // Exchange
     Route::get('/exchange', [App\Http\Controllers\User\ExchangeController::class, 'index'])->name('exchange.index');
@@ -69,7 +69,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     
     // Users management
     Route::get('/users', [App\Http\Controllers\Admin\AdminUserController::class, 'index'])->name('users.index');
-    Route::get('/users/{id}', [App\Http\Controllers\Admin\AdminUserController::class, 'show'])->name('users.show');
+    Route::get('/users/{encryptedId}', [App\Http\Controllers\Admin\AdminUserController::class, 'show'])->name('users.show');
     Route::delete('/users/{id}', [App\Http\Controllers\Admin\AdminUserController::class, 'destroy'])->name('users.destroy');
     Route::post('/users/{id}/activate', [App\Http\Controllers\Admin\AdminUserController::class, 'activate'])->name('users.activate');
     Route::post('/users/{id}/deactivate', [App\Http\Controllers\Admin\AdminUserController::class, 'deactivate'])->name('users.deactivate');
@@ -83,7 +83,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     
     // Transfers management
     Route::get('/transfers', [App\Http\Controllers\Admin\AdminTransferController::class, 'index'])->name('transfers.index');
-    Route::get('/transfers/{id}', [App\Http\Controllers\Admin\AdminTransferController::class, 'show'])->name('transfers.show');
+    Route::get('/transfers/{encryptedId}', [App\Http\Controllers\Admin\AdminTransferController::class, 'show'])->name('transfers.show');
     
     // Revenue
     Route::get('/revenue', [App\Http\Controllers\Admin\AdminRevenueController::class, 'index'])->name('revenue.index');
@@ -97,11 +97,11 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     
     // Chat/Notifications
     Route::get('/notifications', [App\Http\Controllers\Admin\AdminChatController::class, 'notifications'])->name('chat.notifications');
-    Route::get('/chat/{agentId}', [App\Http\Controllers\Admin\AdminChatController::class, 'show'])->name('chat.show');
-    Route::post('/chat/{agentId}/reply', [App\Http\Controllers\Admin\AdminChatController::class, 'reply'])->name('chat.reply');
+    Route::get('/chat/{encryptedAgentId}', [App\Http\Controllers\Admin\AdminChatController::class, 'show'])->name('chat.show');
+    Route::post('/chat/{encryptedAgentId}/reply', [App\Http\Controllers\Admin\AdminChatController::class, 'reply'])->name('chat.reply');
     
     // Chat API endpoints for polling
-    Route::get('/api/chat/{agentId}/messages', [App\Http\Controllers\Admin\AdminChatController::class, 'getMessages'])->name('chat.api.messages');
+    Route::get('/api/chat/{encryptedAgentId}/messages', [App\Http\Controllers\Admin\AdminChatController::class, 'getMessages'])->name('chat.api.messages');
     Route::get('/api/chat/unread-count', [App\Http\Controllers\Admin\AdminChatController::class, 'getUnreadCount'])->name('chat.api.unread-count');
     Route::get('/api/chat/notifications-list', [App\Http\Controllers\Admin\AdminChatController::class, 'getNotificationsList'])->name('chat.api.notifications-list');
 });
@@ -116,6 +116,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/secure-file/{path}', [SecureFileController::class, 'show'])
         ->where('path', '.*')
         ->name('secure.file');
+    
+    // API endpoint to encrypt IDs for JavaScript clients (requires authentication)
+    Route::get('/api/encrypt-id/{id}', [\App\Http\Controllers\Api\EncryptIdController::class, 'encrypt'])
+        ->middleware('auth')
+        ->name('api.encrypt-id');
 });
 
 // Support/Contact routes - accessible by everyone

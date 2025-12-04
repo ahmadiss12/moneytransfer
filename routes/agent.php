@@ -20,12 +20,12 @@ Route::middleware(['auth', 'role:agent', 'profile.completed'])->prefix('agent')-
     Route::get('/transactions/create', [AgentTransactionController::class, 'create'])->name('transactions.create');
     Route::post('/transactions', [AgentTransactionController::class, 'store'])->name('transactions.store');
     Route::get('/transactions/search-pending', [AgentTransactionController::class, 'searchPending'])->name('transactions.search-pending');
-    Route::get('/transactions/{transfer}', [AgentTransactionController::class, 'show'])->name('transactions.show');
+    Route::get('/transactions/{encryptedTransferId}', [AgentTransactionController::class, 'show'])->name('transactions.show');
     Route::get('/search-user', [AgentTransactionController::class, 'searchUser'])->name('transactions.search-user');
     Route::get('/search-receiver', [AgentTransactionController::class, 'searchReceiver'])->name('transactions.search-receiver');
     Route::get('/search-pending-ajax', [AgentTransactionController::class, 'searchPendingTransfers'])->name('transactions.search-pending-ajax');
-    Route::post('/transactions/{transfer}/complete', [AgentTransactionController::class, 'complete'])->name('transactions.complete');
-    Route::post('/transactions/{transfer}/cancel', [AgentTransactionController::class, 'cancel'])->name('transactions.cancel');
+    Route::post('/transactions/{encryptedTransferId}/complete', [AgentTransactionController::class, 'complete'])->name('transactions.complete');
+    Route::post('/transactions/{encryptedTransferId}/cancel', [AgentTransactionController::class, 'cancel'])->name('transactions.cancel');
 
     // Profile
     Route::get('/profile', [AgentProfileController::class, 'edit'])->name('profile.edit');
@@ -35,7 +35,7 @@ Route::middleware(['auth', 'role:agent', 'profile.completed'])->prefix('agent')-
     
     // Commissions
     Route::get('/commissions', [AgentCommissionController::class, 'index'])->name('commissions.index');
-    Route::get('/commissions/{commission}', [AgentCommissionController::class, 'show'])->name('commissions.show');
+    Route::get('/commissions/{encryptedCommissionId}', [AgentCommissionController::class, 'show'])->name('commissions.show');
     
     // Store Settings
     Route::get('/store-settings', [AgentStoreSettingsController::class, 'edit'])->name('store-settings.edit');

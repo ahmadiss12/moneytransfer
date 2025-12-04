@@ -127,7 +127,7 @@
                             <div class="detail-item">
                                 <span class="detail-label">Tracking Number</span>
                                 <span class="detail-value">
-                                    <a href="{{ route('agent.transactions.show', $commission->transfer) }}" class="text-link">
+                                    <a href="{{ route('agent.transactions.show', encryptId($commission->transfer->id)) }}" class="text-link">
                                         {{ $commission->transfer->tracking_number }}
                                     </a>
                                 </span>

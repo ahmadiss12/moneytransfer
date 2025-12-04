@@ -3,14 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
+    use AuthorizesRequests;
+
     /**
      * Display the user's profile form.
      */
@@ -42,7 +46,16 @@ class ProfileController extends Controller
         $user = $request->user();
         
         // Authorization check: Ensure user can only update their own profile
-        if (!$user || $user->id !== $request->user()->id) {
+        try {
+            $this->authorize('update', $user);
+        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+            // Log unauthorized access attempt
+            Log::channel('custom')->warning('Unauthorized profile update attempt', [
+                'user_id' => Auth::id(),
+                'target_user_id' => $user?->id,
+                'ip' => $request->ip(),
+                'url' => $request->fullUrl(),
+            ]);
             abort(403, 'Unauthorized. You can only update your own profile.');
         }
         

@@ -10,6 +10,7 @@ use App\Models\Beneficiary;
 use App\Models\ExchangeRate;
 use App\Models\User;
 use App\Models\AuditLog;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,8 @@ use Illuminate\Support\Facades\Schema;
 
 class AgentTransactionController extends Controller
 {
+    use AuthorizesRequests;
+
     /**
      * Show the form for creating a new transaction
      */
@@ -509,7 +512,9 @@ class AgentTransactionController extends Controller
             
             DB::commit();
             
-            return redirect()->route('agent.transactions.show', $transfer)
+            // Encrypt transfer ID before redirecting
+            $encryptedId = encryptId($transfer->id);
+            return redirect()->route('agent.transactions.show', $encryptedId)
                 ->with('success', 'Transaction created successfully! Tracking Number: ' . $transfer->tracking_number);
                 
         } catch (\Exception $e) {
@@ -574,15 +579,50 @@ class AgentTransactionController extends Controller
     /**
      * Display the specified transaction
      */
-    public function show(Transfer $transfer)
+    public function show(Request $request, $encryptedTransferId)
     {
+        // Decrypt the transfer ID from URL
+        try {
+            $transferId = decryptId($encryptedTransferId);
+        } catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
+            // Log URL tampering attempt
+            Log::channel('custom')->warning('URL Tampering Detected - Invalid encrypted transfer ID', [
+                'user_id' => Auth::id(),
+                'encrypted_value' => $encryptedTransferId,
+                'ip' => $request->ip(),
+                'route' => $request->path(),
+                'url' => $request->fullUrl(),
+            ]);
+            abort(403, 'Invalid or tampered URL.');
+        } catch (\Exception $e) {
+            Log::channel('custom')->warning('Suspicious encrypted transfer ID access attempt', [
+                'encrypted_value' => $encryptedTransferId,
+                'ip' => $request->ip(),
+                'route' => $request->path(),
+                'error' => $e->getMessage(),
+            ]);
+            abort(403, 'Invalid or tampered URL.');
+        }
+
+        $transfer = Transfer::findOrFail($transferId);
         $user = Auth::user();
-        $agent = $user->agent;
         
-        // Ensure the transfer belongs to this agent
-        if ($transfer->agent_id !== $agent->id) {
+        // Authorization check: Ensure agent can view this transfer
+        try {
+            $this->authorize('view', $transfer);
+        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+            // Log unauthorized access attempt
+            Log::channel('custom')->warning('Unauthorized agent transaction access attempt', [
+                'user_id' => $user->id,
+                'transfer_id' => $transfer->id,
+                'agent_id' => $transfer->agent_id,
+                'ip' => $request->ip(),
+                'url' => $request->fullUrl(),
+            ]);
             abort(403, 'Unauthorized access to this transaction.');
         }
+        
+        $agent = $user->agent;
         
         $transfer->load(['sender', 'beneficiary', 'agent', 'reviews']);
         
@@ -592,13 +632,44 @@ class AgentTransactionController extends Controller
     /**
      * Complete a transaction (can be completed by any agent for pending transfers)
      */
-    public function complete(Request $request, Transfer $transfer)
+    public function complete(Request $request, $encryptedTransferId)
     {
+        // Decrypt the transfer ID from URL
+        try {
+            $transferId = decryptId($encryptedTransferId);
+        } catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
+            Log::channel('custom')->warning('URL Tampering Detected - Invalid encrypted transfer ID in complete', [
+                'user_id' => Auth::id(),
+                'encrypted_value' => $encryptedTransferId,
+                'ip' => $request->ip(),
+                'route' => $request->path(),
+            ]);
+            abort(403, 'Invalid or tampered URL.');
+        } catch (\Exception $e) {
+            Log::channel('custom')->warning('Suspicious encrypted transfer ID access attempt in complete', [
+                'encrypted_value' => $encryptedTransferId,
+                'ip' => $request->ip(),
+                'error' => $e->getMessage(),
+            ]);
+            abort(403, 'Invalid or tampered URL.');
+        }
+
+        $transfer = Transfer::findOrFail($transferId);
         $user = Auth::user();
         
-        // Authorization check: Ensure user is authenticated and is an agent
-        if (!$user || !$user->isAgent()) {
-            abort(403, 'Unauthorized. Only agents can complete transactions.');
+        // Authorization check: Ensure agent can complete this transfer
+        try {
+            $this->authorize('complete', $transfer);
+        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+            // Log unauthorized access attempt
+            Log::channel('custom')->warning('Unauthorized transfer completion attempt', [
+                'user_id' => $user->id,
+                'transfer_id' => $transfer->id,
+                'transfer_status' => $transfer->status,
+                'ip' => $request->ip(),
+                'url' => $request->fullUrl(),
+            ]);
+            abort(403, 'Unauthorized. You cannot complete this transaction.');
         }
         
         $agent = $user->agent;
@@ -714,21 +785,47 @@ class AgentTransactionController extends Controller
     /**
      * Cancel a transaction
      */
-    public function cancel(Request $request, Transfer $transfer)
+    public function cancel(Request $request, $encryptedTransferId)
     {
+        // Decrypt the transfer ID from URL
+        try {
+            $transferId = decryptId($encryptedTransferId);
+        } catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
+            Log::channel('custom')->warning('URL Tampering Detected - Invalid encrypted transfer ID in cancel', [
+                'user_id' => Auth::id(),
+                'encrypted_value' => $encryptedTransferId,
+                'ip' => $request->ip(),
+                'route' => $request->path(),
+            ]);
+            abort(403, 'Invalid or tampered URL.');
+        } catch (\Exception $e) {
+            Log::channel('custom')->warning('Suspicious encrypted transfer ID access attempt in cancel', [
+                'encrypted_value' => $encryptedTransferId,
+                'ip' => $request->ip(),
+                'error' => $e->getMessage(),
+            ]);
+            abort(403, 'Invalid or tampered URL.');
+        }
+
+        $transfer = Transfer::findOrFail($transferId);
         $user = Auth::user();
         
-        // Authorization check: Ensure user is authenticated and is an agent
-        if (!$user || !$user->isAgent()) {
-            abort(403, 'Unauthorized. Only agents can cancel transactions.');
+        // Authorization check: Ensure agent can cancel this transfer
+        try {
+            $this->authorize('cancel', $transfer);
+        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+            // Log unauthorized access attempt
+            Log::channel('custom')->warning('Unauthorized transfer cancellation attempt', [
+                'user_id' => $user->id,
+                'transfer_id' => $transfer->id,
+                'agent_id' => $transfer->agent_id,
+                'ip' => $request->ip(),
+                'url' => $request->fullUrl(),
+            ]);
+            abort(403, 'Unauthorized. You cannot cancel this transaction.');
         }
         
         $agent = $user->agent;
-        
-        // Authorization check: Ensure the transfer belongs to this agent
-        if (!$agent || $transfer->agent_id !== $agent->id) {
-            abort(403, 'Unauthorized access to this transaction.');
-        }
         
         if (in_array($transfer->status, ['completed', 'cancelled'])) {
             return back()->with('error', 'This transaction cannot be cancelled.');

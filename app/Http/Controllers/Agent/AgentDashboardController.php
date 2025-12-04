@@ -7,15 +7,31 @@ use App\Models\Agent;
 use App\Models\Transfer;
 use App\Models\ExchangeRate;
 use App\Models\AuditLog;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class AgentDashboardController extends Controller
 {
+    use AuthorizesRequests;
+
     public function index()
     {
         $user = Auth::user();
+        
+        // Authorization check: Ensure user is an agent
+        if (!$user || !$user->isAgent()) {
+            Log::channel('custom')->warning('Unauthorized agent dashboard access attempt', [
+                'user_id' => $user?->id,
+                'role' => $user?->role,
+                'ip' => request()->ip(),
+                'url' => request()->fullUrl(),
+            ]);
+            abort(403, 'Unauthorized. Only agents can access this dashboard.');
+        }
+        
         $agent = $user->agent;
         
         // Check if agent has a pending request in user_requests table

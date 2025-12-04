@@ -211,7 +211,7 @@
                     <div class="info-label">Name</div>
                     <div class="info-value">
                         @if($transfer->sender)
-                            <a href="{{ route('admin.users.show', $transfer->sender->id) }}" style="color: #3b82f6; text-decoration: none;">
+                            <a href="{{ route('admin.users.show', encryptId($transfer->sender->id)) }}" style="color: #3b82f6; text-decoration: none;">
                                 {{ $transfer->sender->first_name }} {{ $transfer->sender->last_name }}
                             </a>
                         @else

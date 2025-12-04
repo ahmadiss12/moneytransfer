@@ -1701,7 +1701,23 @@
             
             if (transferId) {
                 notificationItem.onclick = function() {
-                    window.location.href = '{{ route("transactions.show", ":id") }}'.replace(':id', transferId);
+                    // Fetch encrypted ID from server
+                    fetch(`/api/encrypt-id/${transferId}`, {
+                        headers: {
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                        }
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.encrypted_id) {
+                            window.location.href = '{{ route("transactions.show", ":id") }}'.replace(':id', data.encrypted_id);
+                        } else {
+                            console.error('Failed to encrypt ID');
+                        }
+                    })
+                    .catch(err => {
+                        console.error('Error encrypting ID:', err);
+                    });
                 };
             }
 
