@@ -17,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\Role::class,
             'checkRole' => \App\Http\Middleware\CheckRole::class,
+            'whatsapp.verified' => \App\Http\Middleware\EnsureWhatsAppVerified::class,
+            'profile.completed' => \App\Http\Middleware\EnsureProfileCompleted::class,
         ]);
         
         // Add session timeout middleware to web group

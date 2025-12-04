@@ -122,6 +122,24 @@
                 </div>
             </header>
 
+            <!-- Profile Completion Banner -->
+            @if (!$profileCompleted)
+                <div style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border: 2px solid #f59e0b; border-radius: 12px; padding: 20px; margin-bottom: 24px; display: flex; align-items: center; gap: 16px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+                    <div style="flex-shrink: 0;">
+                        <svg style="width: 32px; height: 32px; color: #d97706;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                        </svg>
+                    </div>
+                    <div style="flex: 1;">
+                        <h3 style="font-size: 18px; font-weight: 600; color: #92400e; margin: 0 0 8px 0;">Complete Your Profile</h3>
+                        <p style="color: #78350f; margin: 0 0 12px 0; font-size: 14px;">Complete your profile to unlock all features and start using the platform.</p>
+                        <a href="{{ route('complete-profile') }}" style="display: inline-block; background: #d97706; color: white; padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 500; font-size: 14px; transition: background 0.2s;">
+                            Complete Profile Now
+                        </a>
+                    </div>
+                </div>
+            @endif
+
             <!-- Status Banner -->
             @if(isset($pendingRequest) && $pendingRequest)
                     <div class="status-banner status-banner-warning">

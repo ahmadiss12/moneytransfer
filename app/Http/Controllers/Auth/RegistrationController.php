@@ -4,16 +4,13 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegistrationRequest;
-use App\Mail\EmailVerificationMail;
-use App\Models\UserRequest;
-use App\Services\SecureUploadService;
+use App\Models\PhoneVerification;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rules;
+use Twilio\Rest\Client;
 use Illuminate\View\View;
 
 class RegistrationController extends Controller
@@ -35,193 +32,134 @@ class RegistrationController extends Controller
 
         $validated = $request->validated();
 
-        // Create user request
-        $userRequest = UserRequest::create([
-            'first_name' => $validated['first_name'],
-            'last_name'  => $validated['last_name'],
-            'email'      => strtolower($validated['email']), // Ensure lowercase
-            'phone'      => $validated['phone_number'], // Map phone_number to phone column
-            'password'   => Hash::make($validated['password']),
-            'account_type' => $validated['account_type'],
-            'email_verified' => false,
-            'status' => 'email_pending',
+        // Normalize phone number - prepend +961 if not present
+        $phoneNumber = $validated['phone_number'];
+        // Remove any existing +961 prefix to avoid duplication
+        $phoneNumber = preg_replace('/^\+?961\s*/', '', $phoneNumber);
+        // Remove any spaces and prepend +961
+        $phoneNumber = '+961' . preg_replace('/\s+/', '', $phoneNumber);
+        
+        // Check uniqueness with normalized phone number
+        $existingUser = User::where('phone', $phoneNumber)
+            ->orWhere('email', strtolower($validated['email']))
+            ->first();
+        
+        if ($existingUser) {
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['phone_number' => 'This phone number or email is already registered.']);
+        }
+
+        // Map account_type to user_type and role
+        $userType = $validated['account_type'] === 'agent' ? 'agent' : 'customer';
+        $role = $validated['account_type'] === 'agent' ? 'agent' : 'user';
+
+        // Create user directly (no UserRequest table)
+        $user = User::create([
+            'email' => strtolower($validated['email']),
+            'phone' => $phoneNumber,
+            'password' => Hash::make($validated['password']),
+            'user_type' => $userType,
+            'role' => $role,
+            'whatsapp_verified' => false,
+            'profile_completed' => false,
+            'status' => 'active',
         ]);
 
-        // Generate token
-        $token = Str::random(64);
+        // Generate 6-digit OTP
+        $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
-        $userRequest->update([
-            'email_verification_token' => $token,
-            'email_verification_expires' => now()->addHours(1),
+        // Create phone verification record
+        PhoneVerification::create([
+            'user_id' => $user->id,
+            'otp' => $otp,
+            'expires_at' => now()->addMinutes(10),
+            'verified' => false,
         ]);
 
-        // Send email
-        Mail::to($userRequest->email)->send(new EmailVerificationMail($userRequest, $token));
+        // Send OTP via Twilio WhatsApp
+        try {
+            $this->sendWhatsAppOTP($phoneNumber, $otp);
+        } catch (\Exception $e) {
+            // Log error but don't fail registration
+            \Log::error('Failed to send WhatsApp OTP: ' . $e->getMessage());
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['error' => 'Failed to send verification code. Please try again.']);
+        }
 
         // Clear rate limiter on success
         RateLimiter::clear($request->throttleKey());
 
-        return redirect()->route('verify.email.sent');
+        return redirect()->route('verify.whatsapp', ['user_id' => $user->id])
+            ->with('success', 'Account created! Please verify your WhatsApp number.');
     }
 
     /**
-     * Handle email verification link.
+     * Send OTP via Twilio WhatsApp
+     * ALWAYS sends to TWILIO_OTP_RECEIVER (your test number in sandbox)
+     * User's phone number is still saved in database normally
      */
-    public function verifyEmail($token): RedirectResponse
+    private function sendWhatsAppOTP(string $phoneNumber, string $otp): void
     {
-        $userRequest = UserRequest::where('email_verification_token', $token)->first();
-
-        if (!$userRequest) {
-            abort(404, "Invalid verification token.");
-        }
-
-        if ($userRequest->email_verification_expires < now()) {
-            return redirect()->route('verify.email.sent')
-                ->withErrors(['expired' => 'Your verification link has expired.']);
-        }
-
-        // Mark verified
-        $userRequest->update([
-            'email_verified' => true,
-            'status' => 'kyc_pending',
-            'email_verification_token' => null,
-        ]);
-
-        return redirect()->route('register.kyc', ['id' => $userRequest->id]);
-    }
-
-    /**
-     * Show the KYC form.
-     */
-    public function showKyc(Request $request): View
-    {
-        $id = $request->query('id');
+        $sid = env('TWILIO_SID');
+        $token = env('TWILIO_AUTH_TOKEN');
+        $from = env('TWILIO_WHATSAPP_FROM');
+        $contentSid = env('TWILIO_CONTENT_SID');
         
-        if (!$id) {
-            abort(404, 'Invalid request.');
+        // ALWAYS send to YOUR WhatsApp number (sandbox)
+        $receiver = env('TWILIO_OTP_RECEIVER');
+
+        if (!$sid || !$token || !$from) {
+            \Log::error("Twilio WhatsApp error: Credentials missing in .env");
+            throw new \Exception('Twilio credentials not configured');
         }
 
-        $userRequest = UserRequest::findOrFail($id);
-
-        // Verify email is verified and status is kyc_pending
-        if (!$userRequest->email_verified || $userRequest->status !== 'kyc_pending') {
-            abort(403, 'You must verify your email first.');
-        }
-
-        return view('auth.register-kyc', ['userRequest' => $userRequest]);
-    }
-
-    /**
-     * Handle KYC form submission.
-     */
-    public function storeKyc(Request $request): RedirectResponse
-    {
-        // Validate request_id first
-        $request->validate([
-            'id' => ['required', 'exists:user_requests,id'],
-            'request_id' => ['nullable', 'exists:user_requests,id'], // Optional, for compatibility
-        ]);
-
-        $id = $request->input('id');
-        $userRequest = UserRequest::findOrFail($id);
-
-        // Rate limit KYC submissions
-        $throttleKey = 'kyc-submission:' . $id . '|' . $request->ip();
-        if (RateLimiter::tooManyAttempts($throttleKey, 3)) {
-            $seconds = RateLimiter::availableIn($throttleKey);
-            return redirect()->back()
-                ->withInput()
-                ->withErrors(['error' => 'Too many submission attempts. Please try again in ' . ceil($seconds / 60) . ' minutes.']);
-        }
-        RateLimiter::hit($throttleKey);
-
-        // Verify email is verified and status is kyc_pending
-        if (!$userRequest->email_verified || $userRequest->status !== 'kyc_pending') {
-            abort(403, 'You must verify your email first.');
-        }
-
-        // Base validation rules for KYC
-        $validated = $request->validate([
-            'gender' => 'required|in:male,female',
-            'dob' => ['required', 'date', 'before_or_equal:' . now()->subYears(18)->format('Y-m-d')],
-            'city' => 'required|string|max:100',
-            'country' => ['required', 'string', 'in:Lebanon'],
-            'address' => 'required|string|max:500',
-            'id_type' => 'required|in:national_id,passport',
-            'id_number' => 'required|string|max:255',
-            'id_front_image' => 'required|image|mimes:jpeg,png,jpg|max:10240',
-            'id_back_image' => 'nullable|image|mimes:jpeg,png,jpg|max:10240',
-            'selfie_image' => 'required|image|mimes:jpeg,png,jpg|max:10240',
-            'proof_of_address_image' => 'nullable|image|mimes:jpeg,png,jpg|max:10240',
-        ]);
-
-        // Validate ID back image if national_id
-        if ($validated['id_type'] === 'national_id' && !$request->hasFile('id_back_image')) {
-            return redirect()->back()
-                ->withInput()
-                ->withErrors(['id_back_image' => 'ID back image is required for National ID.']);
+        if (!$receiver) {
+            \Log::error("Twilio WhatsApp error: TWILIO_OTP_RECEIVER not configured in .env");
+            throw new \Exception('TWILIO_OTP_RECEIVER not configured');
         }
 
         try {
-            // Upload ID front image
-            $idFrontPath = SecureUploadService::upload(
-                $request->file('id_front_image'),
-                'id-documents'
-            );
+            $client = new Client($sid, $token);
 
-            // Upload ID back image if provided
-            $idBackPath = null;
-            if ($request->hasFile('id_back_image')) {
-                $idBackPath = SecureUploadService::upload(
-                    $request->file('id_back_image'),
-                    'id-documents'
+            // Try Content Template first (if configured), otherwise use plain text
+            if ($contentSid) {
+                $message = $client->messages->create(
+                    $receiver,
+                    [
+                        'from' => $from,
+                        'contentSid' => $contentSid,
+                        'contentVariables' => json_encode(['1' => $otp]),
+                    ]
+                );
+            } else {
+                // Fallback to plain text message
+                $message = $client->messages->create(
+                    $receiver,
+                    [
+                        'from' => $from,
+                        'body' => "Your verification code is: {$otp}",
+                    ]
                 );
             }
 
-            // Upload selfie if provided
-            $selfiePath = null;
-            if ($request->hasFile('selfie_image')) {
-                $selfiePath = SecureUploadService::upload(
-                    $request->file('selfie_image'),
-                    'selfies'
-                );
-            }
-
-            // Upload proof of address if provided
-            $proofOfAddressPath = null;
-            if ($request->hasFile('proof_of_address_image')) {
-                $proofOfAddressPath = SecureUploadService::upload(
-                    $request->file('proof_of_address_image'),
-                    'proof-of-address'
-                );
-            }
-
-            // Update user request with KYC data
-            // Force country to Lebanon (ignore user input)
-            $userRequest->update([
-                'gender' => $validated['gender'],
-                'dob' => $validated['dob'],
-                'city' => $validated['city'],
-                'country' => 'Lebanon', // Force country to Lebanon
-                'address' => $validated['address'],
-                'id_type' => $validated['id_type'],
-                'id_number' => $validated['id_number'],
-                'id_front_path' => $idFrontPath,
-                'id_back_path' => $idBackPath,
-                'selfie_path' => $selfiePath,
-                'proof_of_address_path' => $proofOfAddressPath,
-                'status' => 'pending_admin_approval',
+            \Log::info("WhatsApp OTP sent successfully", [
+                'user_phone' => $phoneNumber, // User's phone (for reference)
+                'otp_sent_to' => $receiver,   // Where OTP actually went
+                'message_sid' => $message->sid,
+                'status' => $message->status,
+                'otp' => $otp, // Log OTP for debugging
             ]);
 
-            // Clear rate limiter on success
-            RateLimiter::clear($throttleKey);
-
-            return redirect()->route('pending.approval');
         } catch (\Exception $e) {
-            return redirect()->back()
-                ->withInput()
-                ->withErrors(['error' => 'Failed to upload files: ' . $e->getMessage()]);
+            \Log::error("Twilio WhatsApp error: " . $e->getMessage(), [
+                'user_phone' => $phoneNumber,
+                'receiver' => $receiver,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            throw $e;
         }
     }
 }
-

@@ -63,7 +63,9 @@ class AgentDashboardController extends Controller
             ->limit(5)
             ->get() : collect([]);
         
-        return view('agent.dashboard', compact('stats', 'recentTransfers', 'agent', 'pendingRequest'));
+        $profileCompleted = $user->profile_completed ?? false;
+        
+        return view('agent.dashboard', compact('stats', 'recentTransfers', 'agent', 'pendingRequest', 'profileCompleted'));
     }
     
     /**

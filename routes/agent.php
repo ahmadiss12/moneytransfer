@@ -8,7 +8,8 @@ use App\Http\Controllers\Agent\AgentStoreSettingsController;
 use Illuminate\Support\Facades\Route;
 
 // All agent routes require authentication and agent role
-Route::middleware(['auth', 'role:agent'])->prefix('agent')->name('agent.')->group(function () {
+// Dashboard accessible even without profile completion (middleware allows it)
+Route::middleware(['auth', 'role:agent', 'profile.completed'])->prefix('agent')->name('agent.')->group(function () {
     
     // Dashboard
     Route::get('/dashboard', [AgentDashboardController::class, 'index'])->name('dashboard');

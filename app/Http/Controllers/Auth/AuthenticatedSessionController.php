@@ -32,6 +32,9 @@ class AuthenticatedSessionController extends Controller
         
         $user = Auth::user();
 
+        // Allow dashboard access even if profile not completed
+        // User will see warning banner in dashboard
+
         // Redirect based on user role
         if ($user->role === 'user') {
             return redirect()->intended(route('user.dashboard', absolute: false));
@@ -56,6 +59,6 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return redirect()->route('login');
     }
 }

@@ -21,13 +21,15 @@ Route::get('/', function () {
 });
 
 // User routes - only accessible by users
-Route::middleware(['auth', 'role:user'])->group(function () {
+// Dashboard accessible even without profile completion (middleware allows it)
+Route::middleware(['auth', 'role:user', 'profile.completed'])->group(function () {
     Route::get('/user/dashboard', [App\Http\Controllers\User\DashboardController::class, 'index'])->name('user.dashboard');
     Route::get('/dashboard', [App\Http\Controllers\User\DashboardController::class, 'index'])->name('dashboard');
 });
 
 // Agent routes - only accessible by agents
-Route::middleware(['auth', 'role:agent'])->group(function () {
+// Dashboard accessible even without profile completion (middleware allows it)
+Route::middleware(['auth', 'role:agent', 'profile.completed'])->group(function () {
     Route::get('/agent/dashboard', [App\Http\Controllers\Agent\AgentDashboardController::class, 'index'])->name('agent.dashboard');
     Route::get('/agent-dashboard', [App\Http\Controllers\Agent\AgentDashboardController::class, 'index']);
 });

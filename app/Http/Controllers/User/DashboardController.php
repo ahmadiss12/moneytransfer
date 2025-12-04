@@ -19,8 +19,9 @@ class DashboardController extends Controller
         
         $recentTransfers = collect([]);
         $recentBeneficiaries = collect([]);
+        $profileCompleted = auth()->user()->profile_completed ?? false;
         
-        return view('user.dashboard', compact('stats', 'recentTransfers', 'recentBeneficiaries'));
+        return view('user.dashboard', compact('stats', 'recentTransfers', 'recentBeneficiaries', 'profileCompleted'));
     }
 }
 
