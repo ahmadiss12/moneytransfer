@@ -12,7 +12,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->text('address')->nullable()->after('country');
+            // Ensure the users table has a country column
+            if (!Schema::hasColumn('users', 'country')) {
+                $table->string('country', 100)->default('Lebanon');
+            }
+
+            // Then add the address column after country
+            if (!Schema::hasColumn('users', 'address')) {
+                $table->text('address')->nullable()->after('country');
+            }
         });
     }
 

@@ -23,11 +23,14 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'user_type',
         'balance',
         'balance_lbp',
         'preferred_currency',
         'phone',
         'phone_verified',
+        'whatsapp_verified',
+        'profile_completed',
         'social_id',
         'social_provider',
         'is_active',
@@ -67,6 +70,8 @@ class User extends Authenticatable
             'password' => 'hashed',
             'balance' => 'decimal:2',
             'balance_lbp' => 'decimal:2',
+            'whatsapp_verified' => 'boolean',
+            'profile_completed' => 'boolean',
         ];
     }
 
@@ -104,6 +109,16 @@ class User extends Authenticatable
     public function notifications()
     {
         return $this->hasMany(Notification::class);
+    }
+
+    public function sentMessages()
+    {
+        return $this->hasMany(Message::class, 'from_user_id');
+    }
+
+    public function receivedMessages()
+    {
+        return $this->hasMany(Message::class, 'to_user_id');
     }
     // Balance methods - work with preferred currency
     public function getCurrentBalance()

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Schema;
 
 class AgentTransactionController extends Controller
 {
@@ -42,19 +43,28 @@ class AgentTransactionController extends Controller
     public function searchUser(Request $request)
     {
         $phone = $request->get('phone');
-        
+
+       $phone = $request->get('phone');
+
         if (!$phone) {
             return response()->json(['found' => false, 'hasAccount' => false, 'message' => 'Please enter a phone number']);
         }
-        
-        // Clean phone number (remove spaces, dashes, etc.)
+
         $phone = preg_replace('/[^0-9+]/', '', $phone);
-        
-        $user = User::where('phone', $phone)
-            ->whereIn('role', ['user', 'agent'])
-            ->where('is_active', true)
-            ->first();
-        
+
+        $query = User::where('phone', $phone)
+            ->whereIn('role', ['user', 'agent']);
+
+        if (Schema::hasColumn('users', 'is_active')) {
+            $query->where('is_active', true);
+        } elseif (Schema::hasColumn('users', 'active')) {
+            $query->where('active', true);
+        } elseif (Schema::hasColumn('users', 'status')) {
+            $query->where('status', 'active');
+        }
+
+        $user = $query->first();
+
         if (!$user) {
             return response()->json([
                 'found' => false,
@@ -62,16 +72,15 @@ class AgentTransactionController extends Controller
                 'message' => 'No account found with this phone number. You can proceed with phone number and ID verification.'
             ]);
         }
-        
-        // Prevent agent from selecting themselves
-        if ($user->id === Auth::id()) {
+
+        if ($user->id === \Auth::id()) {
             return response()->json([
                 'found' => false,
                 'hasAccount' => false,
                 'message' => 'You cannot create a transaction for yourself.'
             ]);
         }
-        
+
         return response()->json([
             'found' => true,
             'hasAccount' => true,
@@ -92,19 +101,26 @@ class AgentTransactionController extends Controller
     public function searchReceiver(Request $request)
     {
         $phone = $request->get('phone');
-        
+
         if (!$phone) {
             return response()->json(['found' => false, 'hasAccount' => false, 'message' => 'Please enter a phone number']);
         }
-        
-        // Clean phone number
+
         $phone = preg_replace('/[^0-9+]/', '', $phone);
-        
-        $user = User::where('phone', $phone)
-            ->whereIn('role', ['user', 'agent'])
-            ->where('is_active', true)
-            ->first();
-        
+
+        $query = User::where('phone', $phone)
+            ->whereIn('role', ['user', 'agent']);
+
+        if (Schema::hasColumn('users', 'is_active')) {
+            $query->where('is_active', true);
+        } elseif (Schema::hasColumn('users', 'active')) {
+            $query->where('active', true);
+        } elseif (Schema::hasColumn('users', 'status')) {
+            $query->where('status', 'active');
+        }
+
+        $user = $query->first();
+
         if (!$user) {
             return response()->json([
                 'found' => false,
@@ -112,7 +128,7 @@ class AgentTransactionController extends Controller
                 'message' => 'No account found with this phone number. You can proceed with phone number and ID verification.'
             ]);
         }
-        
+
         return response()->json([
             'found' => true,
             'hasAccount' => true,

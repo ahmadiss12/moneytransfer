@@ -18,16 +18,23 @@ class AgentDashboardController extends Controller
         $user = Auth::user();
         $agent = $user->agent;
         
-        // If agent doesn't exist, create a basic one
-        if (!$agent) {
-            $agent = Agent::create([
-                'user_id' => $user->id,
-                'is_approved' => false,
-            ]);
+        // Check if agent has a pending request in user_requests table
+        $pendingRequest = \App\Models\UserRequest::where(function($query) use ($user) {
+                $query->where('email', $user->email)
+                      ->orWhere('phone', $user->phone);
+            })
+            ->where('account_type', 'agent')
+            ->whereNotIn('status', ['approved', 'rejected'])
+            ->first();
+        
+        // If agent doesn't exist and no pending request, something is wrong
+        if (!$agent && !$pendingRequest) {
+            // This shouldn't happen, but handle gracefully
+            $agent = null;
         }
         
-        // Get agent's transfers
-        $transfers = Transfer::where('agent_id', $agent->id);
+        // Get agent's transfers (if agent exists)
+        $transfers = $agent ? Transfer::where('agent_id', $agent->id) : Transfer::whereRaw('1 = 0'); // Empty query if no agent
         
         // Get preferred currency
         $currency = $user->preferred_currency ?? 'USD';
@@ -35,28 +42,30 @@ class AgentDashboardController extends Controller
         
         // Calculate stats
         $stats = [
-            'total_transfers' => $transfers->count(),
-            'pending_transfers' => (clone $transfers)->where('status', 'pending')->count(),
-            'completed_transfers' => (clone $transfers)->where('status', 'completed')->count(),
-            'total_commission' => $agent->total_commission_earned ?? 0,
+            'total_transfers' => $agent ? $transfers->count() : 0,
+            'pending_transfers' => $agent ? (clone $transfers)->where('status', 'pending')->count() : 0,
+            'completed_transfers' => $agent ? (clone $transfers)->where('status', 'completed')->count() : 0,
+            'total_commission' => $agent ? ($agent->total_commission_earned ?? 0) : 0,
             'account_balance' => $balance,
             'currency' => $currency,
-            'today_transfers' => (clone $transfers)->whereDate('created_at', today())->count(),
-            'month_revenue' => (clone $transfers)
+            'today_transfers' => $agent ? (clone $transfers)->whereDate('created_at', today())->count() : 0,
+            'month_revenue' => $agent ? (clone $transfers)
                 ->where('status', 'completed')
                 ->whereMonth('created_at', now()->month)
                 ->whereYear('created_at', now()->year)
-                ->sum('fee_amount'),
+                ->sum('fee_amount') : 0,
         ];
         
         // Get recent transfers
-        $recentTransfers = Transfer::where('agent_id', $agent->id)
+        $recentTransfers = $agent ? Transfer::where('agent_id', $agent->id)
             ->with(['sender', 'beneficiary'])
             ->latest()
             ->limit(5)
-            ->get();
+            ->get() : collect([]);
         
-        return view('agent.dashboard', compact('stats', 'recentTransfers', 'agent'));
+        $profileCompleted = $user->profile_completed ?? false;
+        
+        return view('agent.dashboard', compact('stats', 'recentTransfers', 'agent', 'pendingRequest', 'profileCompleted'));
     }
     
     /**

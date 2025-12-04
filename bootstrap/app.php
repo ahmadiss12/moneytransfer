@@ -11,11 +11,14 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        channels: __DIR__.'/../routes/channels.php',
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'role' => \App\Http\Middleware\Role::class,
             'checkRole' => \App\Http\Middleware\CheckRole::class,
+            'whatsapp.verified' => \App\Http\Middleware\EnsureWhatsAppVerified::class,
+            'profile.completed' => \App\Http\Middleware\EnsureProfileCompleted::class,
         ]);
         
         // Add session timeout middleware to web group

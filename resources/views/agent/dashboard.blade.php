@@ -13,6 +13,8 @@
     
     <!-- Scripts -->
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/chatbot.css') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
     <script src="{{ asset('js/script.js') }}"></script>
 </head>
 <body class="antialiased">
@@ -34,6 +36,12 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
                     </svg>
                     <span>Dashboard</span>
+                </a>
+                <a href="{{ route('agent.chat.index') }}" class="nav-item">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                    </svg>
+                    <span>Chat</span>
                 </a>
                 <a href="{{ route('agent.transactions.index') }}" class="nav-item">
                     <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -64,6 +72,13 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                     </svg>
                     <span>Profile</span>
+                    
+                </a>
+                <a href="{{ route('agents.map') }}" class="nav-item">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2a10 10 0 100 20 10 10 0 000-20z"></path>
+                    </svg>
+                    <span>Map</span>
                 </a>
             </nav>
             
@@ -83,10 +98,10 @@
         <!-- Main Content -->
         <main class="main-content">
             <!-- Header -->
-            <header class="dashboard-header">
-                <div class="header-left">
-                    <h2 class="page-title">Agent Dashboard</h2>
-                    <p class="page-subtitle">
+            <header class="flex items-center justify-between mb-6">
+                <div class="flex flex-col">
+                    <h2 class="text-2xl font-bold text-gray-900 leading-tight">Agent Dashboard</h2>
+                    <p class="text-sm text-gray-600 mt-0.5">
                         @if($agent && $agent->store_name)
                             {{ $agent->store_name }}
                         @else
@@ -94,31 +109,61 @@
                         @endif
                     </p>
                 </div>
-                <div class="header-right">
+                <div class="flex items-center gap-3">
                     <!-- Currency Selector -->
-                    <div class="currency-selector" style="margin-right: 1rem;">
-                        <select id="currency-select" class="form-input" style="padding: 0.5rem; border-radius: 6px; border: 1px solid #E5E7EB;">
-                            <option value="USD" {{ ($stats['currency'] ?? 'USD') === 'USD' ? 'selected' : '' }}>USD</option>
-                            <option value="LBP" {{ ($stats['currency'] ?? 'USD') === 'LBP' ? 'selected' : '' }}>LBP</option>
-                        </select>
-                    </div>
-                    <button class="notification-btn">
-                        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <select id="currency-select" class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="USD" {{ ($stats['currency'] ?? 'USD') === 'USD' ? 'selected' : '' }}>USD</option>
+                        <option value="LBP" {{ ($stats['currency'] ?? 'USD') === 'LBP' ? 'selected' : '' }}>LBP</option>
+                    </select>
+                    <button class="relative p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
                         </svg>
-                        <span class="notification-badge">3</span>
+                        <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
                     </button>
-                    <div class="user-menu">
-                        <div class="user-avatar">
-                            {{ Auth::check() && Auth::user()->name ? strtoupper(substr(Auth::user()->name, 0, 1)) : 'A' }}
-                        </div>
+                    <div class="w-9 h-9 bg-blue-600 rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                        {{ Auth::check() && Auth::user()->name ? strtoupper(substr(Auth::user()->name, 0, 1)) : 'A' }}
                     </div>
                 </div>
             </header>
 
+            <!-- Profile Completion Banner -->
+            @if (!$profileCompleted)
+                <div class="bg-gradient-to-r from-amber-50 to-yellow-50 border-2 border-amber-400 rounded-lg p-4 mb-6 flex items-center justify-between gap-4 shadow-sm">
+                    <div class="flex items-center gap-3 flex-1 min-w-0">
+                        <svg class="w-6 h-6 text-amber-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                        </svg>
+                        <div class="flex-1 min-w-0">
+                            <h3 class="text-base font-semibold text-amber-900 mb-0.5">Your profile is incomplete</h3>
+                            <p class="text-sm text-amber-800">Please complete your profile to access all features.</p>
+                        </div>
+                    </div>
+                    <a href="{{ route('complete-profile') }}" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0">
+                        Complete Profile
+                    </a>
+                </div>
+            @endif
+
+            <!-- Admin Approval Pending Banner -->
+            @php
+                $user = Auth::user();
+                $showApprovalBanner = $profileCompleted && $user && $user->status === 'pending_approval';
+            @endphp
+            @if ($showApprovalBanner)
+                <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-400 rounded-lg p-4 mb-6 flex items-center gap-3 shadow-sm">
+                    <svg class="w-6 h-6 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="text-base font-semibold text-blue-900 mb-0.5">Waiting for Admin Approval</h3>
+                        <p class="text-sm text-blue-800">Your profile has been submitted successfully. Please wait for admin approval to access all features.</p>
+                    </div>
+                </div>
+            @endif
+
             <!-- Status Banner -->
-            @if($agent)
-                @if(!$agent->is_approved)
+            @if(isset($pendingRequest) && $pendingRequest)
                     <div class="status-banner status-banner-warning">
                         <svg class="status-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
@@ -128,7 +173,7 @@
                             <p class="status-text">Your agent account is awaiting admin approval. You'll be notified once approved.</p>
                         </div>
                     </div>
-                @elseif($agent->is_suspended)
+            @elseif($agent && isset($agent->is_suspended) && $agent->is_suspended)
                     <div class="status-banner status-banner-error">
                         <svg class="status-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -148,68 +193,68 @@
                             <p class="status-text">Your store is open and ready to process transfers.</p>
                         </div>
                     </div>
-                @endif
             @endif
+        
 
             <!-- Stats Cards -->
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-icon stat-icon-transactions">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
+                <div class="bg-white rounded-lg shadow-sm p-5 border border-gray-100 flex items-center gap-4 h-full">
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>
                     </div>
-                    <div class="stat-content">
-                        <p class="stat-label">Total Transactions</p>
-                        <p class="stat-value">{{ $stats['total_transfers'] }}</p>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm text-gray-600 mb-1">Total Transactions</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ $stats['total_transfers'] }}</p>
                     </div>
                 </div>
 
-                <div class="stat-card">
-                    <div class="stat-icon stat-icon-pending">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="bg-white rounded-lg shadow-sm p-5 border border-gray-100 flex items-center gap-4 h-full">
+                    <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
                     </div>
-                    <div class="stat-content">
-                        <p class="stat-label">Pending</p>
-                        <p class="stat-value">{{ $stats['pending_transfers'] }}</p>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm text-gray-600 mb-1">Pending</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ $stats['pending_transfers'] }}</p>
                     </div>
                 </div>
 
-                <div class="stat-card">
-                    <div class="stat-icon stat-icon-completed">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="bg-white rounded-lg shadow-sm p-5 border border-gray-100 flex items-center gap-4 h-full">
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
                     </div>
-                    <div class="stat-content">
-                        <p class="stat-label">Completed</p>
-                        <p class="stat-value">{{ $stats['completed_transfers'] }}</p>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm text-gray-600 mb-1">Completed</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ $stats['completed_transfers'] }}</p>
                     </div>
                 </div>
 
-                <div class="stat-card">
-                    <div class="stat-icon stat-icon-commission">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="bg-white rounded-lg shadow-sm p-5 border border-gray-100 flex items-center gap-4 h-full">
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
                     </div>
-                    <div class="stat-content">
-                        <p class="stat-label">Total Commission</p>
-                        <p class="stat-value">${{ number_format($stats['total_commission'], 2) }}</p>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm text-gray-600 mb-1">Total Commission</p>
+                        <p class="text-2xl font-bold text-gray-900">${{ number_format($stats['total_commission'], 2) }}</p>
                     </div>
                 </div>
 
-                <div class="stat-card">
-                    <div class="stat-icon stat-icon-balance">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="bg-white rounded-lg shadow-sm p-5 border border-gray-100 flex items-center gap-4 h-full">
+                    <div class="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
                         </svg>
                     </div>
-                    <div class="stat-content">
-                        <p class="stat-label">Account Balance</p>
-                        <p class="stat-value" id="balance-display">
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm text-gray-600 mb-1">Account Balance</p>
+                        <p class="text-2xl font-bold text-gray-900" id="balance-display">
                             @if(($stats['currency'] ?? 'USD') === 'LBP')
                                 {{ number_format($stats['account_balance'], 0) }} LBP
                             @else
@@ -219,15 +264,15 @@
                     </div>
                 </div>
 
-                <div class="stat-card">
-                    <div class="stat-icon stat-icon-today">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="bg-white rounded-lg shadow-sm p-5 border border-gray-100 flex items-center gap-4 h-full">
+                    <div class="w-12 h-12 bg-teal-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                         </svg>
                     </div>
-                    <div class="stat-content">
-                        <p class="stat-label">Today's Transfers</p>
-                        <p class="stat-value">{{ $stats['today_transfers'] }}</p>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm text-gray-600 mb-1">Today's Transfers</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ $stats['today_transfers'] }}</p>
                     </div>
                 </div>
             </div>
@@ -511,6 +556,12 @@
             });
         }
     </script>
+    
+    <!-- Floating Chatbot Widget -->
+    @include('components.chatbot-widget')
+    
+    <!-- Chatbot JavaScript -->
+    <script src="{{ asset('js/chatbot.js') }}"></script>
 </body>
 </html>
 

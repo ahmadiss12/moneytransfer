@@ -6,9 +6,10 @@ use App\Http\Controllers\Agent\AgentProfileController;
 use App\Http\Controllers\Agent\AgentCommissionController;
 use App\Http\Controllers\Agent\AgentStoreSettingsController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Agent\AgentController;
 
 // All agent routes require authentication and agent role
-Route::middleware(['auth', 'role:agent'])->prefix('agent')->name('agent.')->group(function () {
+Route::middleware(['auth', 'role:agent', 'profile.completed'])->prefix('agent')->name('agent.')->group(function () {
     
     // Dashboard
     Route::get('/dashboard', [AgentDashboardController::class, 'index'])->name('dashboard');
@@ -25,7 +26,7 @@ Route::middleware(['auth', 'role:agent'])->prefix('agent')->name('agent.')->grou
     Route::get('/search-pending-ajax', [AgentTransactionController::class, 'searchPendingTransfers'])->name('transactions.search-pending-ajax');
     Route::post('/transactions/{transfer}/complete', [AgentTransactionController::class, 'complete'])->name('transactions.complete');
     Route::post('/transactions/{transfer}/cancel', [AgentTransactionController::class, 'cancel'])->name('transactions.cancel');
-    
+
     // Profile
     Route::get('/profile', [AgentProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [AgentProfileController::class, 'update'])->name('profile.update');
@@ -39,5 +40,15 @@ Route::middleware(['auth', 'role:agent'])->prefix('agent')->name('agent.')->grou
     // Store Settings
     Route::get('/store-settings', [AgentStoreSettingsController::class, 'edit'])->name('store-settings.edit');
     Route::patch('/store-settings', [AgentStoreSettingsController::class, 'update'])->name('store-settings.update');
+    
+    // Chat
+    Route::get('/chat', [App\Http\Controllers\Agent\AgentChatController::class, 'index'])->name('chat.index');
+    Route::post('/chat', [App\Http\Controllers\Agent\AgentChatController::class, 'store'])->name('chat.store');
+    
+    // Chat API endpoints for polling
+    Route::get('/api/chat/messages', [App\Http\Controllers\Agent\AgentChatController::class, 'getMessages'])->name('chat.api.messages');
 });
+ 
+// Public agent map endpoints (no 'agent' prefix/middleware)
+
 

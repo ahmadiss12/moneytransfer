@@ -20,6 +20,10 @@ class Agent extends Model
         'commission_rate',
         'total_transactions',
         'total_commission_earned',
+        'owner_id_type',
+        'owner_id_number',
+        'owner_id_front_path',
+        'owner_id_back_path',
     ];
 
     protected $casts = [
