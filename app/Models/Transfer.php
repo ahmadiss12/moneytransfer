@@ -38,6 +38,18 @@ class Transfer extends Model
         'initiated_at',
         'completed_at',
         'failed_at',
+        // New fields
+        'type',
+        'currency',
+        'amount',
+        'note',
+        'ltn_code',
+        'expires_at',
+        'reason',
+        'receiver_first_name',
+        'receiver_last_name',
+        'balance_after',
+        'balance_lbp_after',
     ];
 
     protected $casts = [
@@ -49,6 +61,10 @@ class Transfer extends Model
         'initiated_at' => 'datetime',
         'completed_at' => 'datetime',
         'failed_at' => 'datetime',
+        'amount' => 'decimal:2',
+        'expires_at' => 'datetime',
+        'balance_after' => 'decimal:2',
+        'balance_lbp_after' => 'decimal:2',
     ];
 
     protected static function boot()
@@ -63,6 +79,16 @@ class Transfer extends Model
     public static function generateTrackingNumber(): string
     {
         return 'TRF' . strtoupper(uniqid()) . rand(1000, 9999);
+    }
+
+    public static function generateLTNCode(): string
+    {
+        return sprintf(
+            '%s-%s-%s',
+            strtoupper(substr(uniqid(), 0, 4)),
+            strtoupper(substr(uniqid(), 4, 4)),
+            strtoupper(substr(uniqid(), 8, 4))
+        );
     }
 
     // Relationships

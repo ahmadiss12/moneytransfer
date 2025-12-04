@@ -32,3 +32,10 @@ Broadcast::channel('user.{userId}.notifications', function ($user, $userId) {
     return (int) $user->id === (int) $userId;
 });
 
+// User private channel authorization
+// Format: user.{id}
+Broadcast::channel('user.{id}', function ($user, $id) {
+    // User can only listen to their own private channel
+    return (int) $user->id === (int) $id;
+});
+

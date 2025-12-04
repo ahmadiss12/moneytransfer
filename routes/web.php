@@ -24,6 +24,25 @@ Route::get('/', function () {
 Route::middleware(['auth', 'role:user'])->group(function () {
     Route::get('/user/dashboard', [App\Http\Controllers\User\DashboardController::class, 'index'])->name('user.dashboard');
     Route::get('/dashboard', [App\Http\Controllers\User\DashboardController::class, 'index'])->name('dashboard');
+    
+    // Transfer routes
+    Route::post('/transfers/wallet-to-wallet', [App\Http\Controllers\User\UserTransferController::class, 'walletToWallet'])->name('transfers.wallet-to-wallet');
+    Route::post('/transfers/cash-out', [App\Http\Controllers\User\UserTransferController::class, 'cashOut'])->name('transfers.cash-out');
+    Route::get('/transfers/balance', [App\Http\Controllers\User\UserTransferController::class, 'getBalance'])->name('transfers.balance');
+    Route::get('/lookup-user-by-phone', [App\Http\Controllers\User\UserTransferController::class, 'lookupUserByPhone'])->name('lookup.user-by-phone');
+
+    // Beneficiaries
+    Route::resource('beneficiaries', App\Http\Controllers\User\BeneficiaryController::class)->except(['show']);
+
+    // Transactions (user history)
+    Route::get('/transactions', [App\Http\Controllers\User\TransactionController::class, 'index'])->name('transactions.index');
+    Route::get('/transactions/export/excel', [App\Http\Controllers\User\TransactionController::class, 'exportExcel'])->name('transactions.exportExcel');
+    Route::get('/transactions/{id}', [App\Http\Controllers\User\TransactionController::class, 'show'])->name('transactions.show');
+
+    // Exchange
+    Route::get('/exchange', [App\Http\Controllers\User\ExchangeController::class, 'index'])->name('exchange.index');
+    Route::get('/exchange/rate', [App\Http\Controllers\User\ExchangeController::class, 'getRate'])->name('exchange.rate');
+    Route::post('/exchange', [App\Http\Controllers\User\ExchangeController::class, 'convert'])->name('exchange.convert');
 });
 
 // Agent routes - only accessible by agents

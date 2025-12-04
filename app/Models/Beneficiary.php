@@ -9,25 +9,23 @@ class Beneficiary extends Model
 {
     use HasFactory;
 
+    public const CATEGORIES = [
+        'Family',
+        'Friends',
+        'Work',
+        'Services',
+        'Others',
+    ];
+
     protected $fillable = [
         'user_id',
         'first_name',
         'last_name',
-        'email',
         'phone',
-        'country',
-        'payout_method',
-        'is_preferred',
-        'account_number',
-        'routing_number',
-        'is_active',
-    ];
-
-    protected $casts = [
-        'is_preferred' => 'boolean',
-        'is_active' => 'boolean',
-        'verified_at' => 'datetime',
-        'last_transfer_date' => 'datetime',
+        'nickname',
+        'relationship',
+        'category',
+        'notes',
     ];
 
     // Relationships
@@ -39,6 +37,16 @@ class Beneficiary extends Model
     public function transfers()
     {
         return $this->hasMany(Transfer::class);
+    }
+
+    public function scopeOwnedBy($query, int $userId)
+    {
+        return $query->where('user_id', $userId);
+    }
+
+    public function getFullNameAttribute(): string
+    {
+        return trim("{$this->first_name} {$this->last_name}");
     }
 }
 

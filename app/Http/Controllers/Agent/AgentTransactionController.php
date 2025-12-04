@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Agent;
 
+use App\Events\CashoutStatusUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\Transfer;
 use App\Models\AgentCommission;
@@ -684,6 +685,12 @@ class AgentTransactionController extends Controller
                 $agent->user->deductBalance($transfer->receive_amount, $transferCurrency);
             }
         });
+        
+        // Fire event for cash out status update
+        if ($transfer->type === 'cash_out' && $transfer->sender_id) {
+            $currency = $transfer->currency ?? $transfer->source_currency ?? 'USD';
+            event(new CashoutStatusUpdated($transfer->sender_id, $transfer->id, 'completed', $transfer->amount, $currency));
+        }
         
         return back()->with('success', 'Transaction completed successfully. Commission has been added to your account.');
     }
