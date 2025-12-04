@@ -13,6 +13,7 @@
     
     <!-- Scripts -->
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
     <script src="{{ asset('js/script.js') }}"></script>
 </head>
 <body class="antialiased">
@@ -83,91 +84,106 @@
         <!-- Main Content -->
         <main class="main-content">
             <!-- Header -->
-            <header class="dashboard-header">
-                <div class="header-left">
-                    <h2 class="page-title">Dashboard</h2>
-                    <p class="page-subtitle">Welcome back, {{ Auth::check() && Auth::user()->name ? Auth::user()->name : 'User' }}!</p>
+            <header class="flex items-center justify-between mb-6">
+                <div class="flex flex-col">
+                    <h2 class="text-2xl font-bold text-gray-900 leading-tight">Dashboard</h2>
+                    <p class="text-sm text-gray-600 mt-0.5">Welcome back, {{ Auth::check() && Auth::user()->name ? Auth::user()->name : 'User' }}!</p>
                 </div>
-                <div class="header-right">
-                    <button class="notification-btn">
-                        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="flex items-center gap-3">
+                    <button class="relative p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
                         </svg>
-                        <span class="notification-badge">3</span>
+                        <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
                     </button>
-                    <div class="user-menu">
-                        <div class="user-avatar">
-                            {{ Auth::check() && Auth::user()->name ? strtoupper(substr(Auth::user()->name, 0, 1)) : 'U' }}
-                        </div>
+                    <div class="w-9 h-9 bg-blue-600 rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                        {{ Auth::check() && Auth::user()->name ? strtoupper(substr(Auth::user()->name, 0, 1)) : 'U' }}
                     </div>
                 </div>
             </header>
 
             <!-- Profile Completion Banner -->
             @if (!$profileCompleted)
-                <div style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border: 2px solid #f59e0b; border-radius: 12px; padding: 20px; margin-bottom: 24px; display: flex; align-items: center; gap: 16px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
-                    <div style="flex-shrink: 0;">
-                        <svg style="width: 32px; height: 32px; color: #d97706;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="bg-gradient-to-r from-amber-50 to-yellow-50 border-2 border-amber-400 rounded-lg p-4 mb-6 flex items-center justify-between gap-4 shadow-sm">
+                    <div class="flex items-center gap-3 flex-1 min-w-0">
+                        <svg class="w-6 h-6 text-amber-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
                         </svg>
+                        <div class="flex-1 min-w-0">
+                            <h3 class="text-base font-semibold text-amber-900 mb-0.5">Your profile is incomplete</h3>
+                            <p class="text-sm text-amber-800">Please complete your profile to access all features.</p>
+                        </div>
                     </div>
-                    <div style="flex: 1;">
-                        <h3 style="font-size: 18px; font-weight: 600; color: #92400e; margin: 0 0 8px 0;">Complete Your Profile</h3>
-                        <p style="color: #78350f; margin: 0 0 12px 0; font-size: 14px;">Complete your profile to unlock all features and start using the platform.</p>
-                        <a href="{{ route('complete-profile') }}" style="display: inline-block; background: #d97706; color: white; padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 500; font-size: 14px; transition: background 0.2s;">
-                            Complete Profile Now
-                        </a>
+                    <a href="{{ route('complete-profile') }}" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0">
+                        Complete Profile
+                    </a>
+                </div>
+            @endif
+
+            <!-- Admin Approval Pending Banner -->
+            @php
+                $user = Auth::user();
+                $showApprovalBanner = $profileCompleted && $user && $user->status === 'pending_approval';
+            @endphp
+            @if ($showApprovalBanner)
+                <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-400 rounded-lg p-4 mb-6 flex items-center gap-3 shadow-sm">
+                    <svg class="w-6 h-6 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="text-base font-semibold text-blue-900 mb-0.5">Waiting for Admin Approval</h3>
+                        <p class="text-sm text-blue-800">Your profile has been submitted successfully. Please wait for admin approval to access all features.</p>
                     </div>
                 </div>
             @endif
 
             <!-- Stats Cards -->
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-icon stat-icon-sent">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white rounded-lg shadow-sm p-5 border border-gray-100 flex items-center gap-4 h-full">
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
                         </svg>
                     </div>
-                    <div class="stat-content">
-                        <p class="stat-label">Total Sent</p>
-                        <p class="stat-value">{{ $stats['total_sent'] }}</p>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm text-gray-600 mb-1">Total Sent</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ $stats['total_sent'] }}</p>
                     </div>
                 </div>
 
-                <div class="stat-card">
-                    <div class="stat-icon stat-icon-received">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="bg-white rounded-lg shadow-sm p-5 border border-gray-100 flex items-center gap-4 h-full">
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path>
                         </svg>
                     </div>
-                    <div class="stat-content">
-                        <p class="stat-label">Total Received</p>
-                        <p class="stat-value">{{ $stats['total_received'] }}</p>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm text-gray-600 mb-1">Total Received</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ $stats['total_received'] }}</p>
                     </div>
                 </div>
 
-                <div class="stat-card">
-                    <div class="stat-icon stat-icon-pending">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="bg-white rounded-lg shadow-sm p-5 border border-gray-100 flex items-center gap-4 h-full">
+                    <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
                     </div>
-                    <div class="stat-content">
-                        <p class="stat-label">Pending</p>
-                        <p class="stat-value">{{ $stats['pending_transfers'] }}</p>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm text-gray-600 mb-1">Pending</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ $stats['pending_transfers'] }}</p>
                     </div>
                 </div>
 
-                <div class="stat-card">
-                    <div class="stat-icon stat-icon-beneficiaries">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="bg-white rounded-lg shadow-sm p-5 border border-gray-100 flex items-center gap-4 h-full">
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
                         </svg>
                     </div>
-                    <div class="stat-content">
-                        <p class="stat-label">Beneficiaries</p>
-                        <p class="stat-value">{{ $stats['total_beneficiaries'] }}</p>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm text-gray-600 mb-1">Beneficiaries</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ $stats['total_beneficiaries'] }}</p>
                     </div>
                 </div>
             </div>

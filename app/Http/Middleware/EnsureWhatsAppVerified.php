@@ -21,7 +21,8 @@ class EnsureWhatsAppVerified
 
         $user = auth()->user();
 
-        if (!$user->whatsapp_verified) {
+        // Skip WhatsApp verification for admin users
+        if (!$user->whatsapp_verified && $user->role !== 'admin') {
             return redirect()->route('verify.whatsapp', ['user_id' => $user->id])
                 ->withErrors(['error' => 'You must verify your WhatsApp number before accessing this page.']);
         }

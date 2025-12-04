@@ -68,9 +68,9 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        // Check if WhatsApp is verified
+        // Check if WhatsApp is verified (skip for admin users)
         $user = Auth::user();
-        if (!$user->whatsapp_verified) {
+        if (!$user->whatsapp_verified && $user->role !== 'admin') {
             Auth::logout();
             RateLimiter::hit($this->throttleKey());
 

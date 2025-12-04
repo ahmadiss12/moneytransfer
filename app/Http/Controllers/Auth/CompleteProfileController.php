@@ -95,13 +95,14 @@ class CompleteProfileController extends Controller
                 'id_back_path' => $idBackPath,
                 'selfie_path' => $selfiePath,
                 'profile_completed' => true,
+                'status' => 'pending_approval', // Set status to pending admin approval
             ]);
 
             // Clear rate limiter
             RateLimiter::clear($throttleKey);
 
             return redirect()->route('dashboard')
-                ->with('success', 'Profile completed successfully! You can now use all features.');
+                ->with('success', 'Profile completed successfully! Please wait for admin approval to access all features.');
         } catch (\Exception $e) {
             RateLimiter::hit($throttleKey);
             return redirect()->back()

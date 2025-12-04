@@ -11,16 +11,18 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('phone_verifications', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained()->onDelete('cascade');
-            $table->string('otp', 6);
-            $table->timestamp('expires_at');
-            $table->boolean('verified')->default(false);
-            $table->timestamps();
-            
-            $table->index(['user_id', 'verified']);
-        });
+        if (!Schema::hasTable('phone_verifications')) {
+            Schema::create('phone_verifications', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('user_id')->constrained()->onDelete('cascade');
+                $table->string('otp', 6);
+                $table->timestamp('expires_at');
+                $table->boolean('verified')->default(false);
+                $table->timestamps();
+                
+                $table->index(['user_id', 'verified']);
+            });
+        }
     }
 
     /**
