@@ -39,5 +39,12 @@ Route::middleware(['auth', 'role:agent'])->prefix('agent')->name('agent.')->grou
     // Store Settings
     Route::get('/store-settings', [AgentStoreSettingsController::class, 'edit'])->name('store-settings.edit');
     Route::patch('/store-settings', [AgentStoreSettingsController::class, 'update'])->name('store-settings.update');
+    
+    // Chat
+    Route::get('/chat', [App\Http\Controllers\Agent\AgentChatController::class, 'index'])->name('chat.index');
+    Route::post('/chat', [App\Http\Controllers\Agent\AgentChatController::class, 'store'])->name('chat.store');
+    
+    // Chat API endpoints for polling
+    Route::get('/api/chat/messages', [App\Http\Controllers\Agent\AgentChatController::class, 'getMessages'])->name('chat.api.messages');
 });
 

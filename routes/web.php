@@ -33,9 +33,53 @@ Route::middleware(['auth', 'role:agent'])->group(function () {
 });
 
 // Admin routes - only accessible by admins
-Route::middleware(['auth', 'role:admin'])->group(function () {
-    Route::get('/admin/dashboard', [App\Http\Controllers\Admin\AdminDashboardController::class, 'index'])->name('admin.dashboard');
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', [App\Http\Controllers\Admin\AdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('/admin-dashboard', [App\Http\Controllers\Admin\AdminDashboardController::class, 'index']);
+    
+    // Pending approvals
+    Route::get('/pending', [App\Http\Controllers\Admin\AdminPendingController::class, 'index'])->name('pending.index');
+    Route::get('/pending/{id}', [App\Http\Controllers\Admin\AdminPendingController::class, 'show'])->name('pending.show');
+    Route::post('/pending/{id}/approve', [App\Http\Controllers\Admin\AdminPendingController::class, 'approve'])->name('pending.approve');
+    Route::post('/pending/{id}/reject', [App\Http\Controllers\Admin\AdminPendingController::class, 'reject'])->name('pending.reject');
+    
+    // Users management
+    Route::get('/users', [App\Http\Controllers\Admin\AdminUserController::class, 'index'])->name('users.index');
+    Route::get('/users/{id}', [App\Http\Controllers\Admin\AdminUserController::class, 'show'])->name('users.show');
+    Route::delete('/users/{id}', [App\Http\Controllers\Admin\AdminUserController::class, 'destroy'])->name('users.destroy');
+    Route::post('/users/{id}/activate', [App\Http\Controllers\Admin\AdminUserController::class, 'activate'])->name('users.activate');
+    Route::post('/users/{id}/deactivate', [App\Http\Controllers\Admin\AdminUserController::class, 'deactivate'])->name('users.deactivate');
+    
+    // Agents management
+    Route::get('/agents', [App\Http\Controllers\Admin\AdminAgentController::class, 'index'])->name('agents.index');
+    Route::get('/agents/{id}', [App\Http\Controllers\Admin\AdminAgentController::class, 'show'])->name('agents.show');
+    Route::delete('/agents/{id}', [App\Http\Controllers\Admin\AdminAgentController::class, 'destroy'])->name('agents.destroy');
+    Route::post('/agents/{id}/activate', [App\Http\Controllers\Admin\AdminAgentController::class, 'activate'])->name('agents.activate');
+    Route::post('/agents/{id}/deactivate', [App\Http\Controllers\Admin\AdminAgentController::class, 'deactivate'])->name('agents.deactivate');
+    
+    // Transfers management
+    Route::get('/transfers', [App\Http\Controllers\Admin\AdminTransferController::class, 'index'])->name('transfers.index');
+    Route::get('/transfers/{id}', [App\Http\Controllers\Admin\AdminTransferController::class, 'show'])->name('transfers.show');
+    
+    // Revenue
+    Route::get('/revenue', [App\Http\Controllers\Admin\AdminRevenueController::class, 'index'])->name('revenue.index');
+    
+    // Reports
+    Route::get('/reports', [App\Http\Controllers\Admin\AdminReportsController::class, 'index'])->name('reports.index');
+    
+    // Profile
+    Route::get('/profile', [App\Http\Controllers\Admin\AdminProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [App\Http\Controllers\Admin\AdminProfileController::class, 'update'])->name('profile.update');
+    
+    // Chat/Notifications
+    Route::get('/notifications', [App\Http\Controllers\Admin\AdminChatController::class, 'notifications'])->name('chat.notifications');
+    Route::get('/chat/{agentId}', [App\Http\Controllers\Admin\AdminChatController::class, 'show'])->name('chat.show');
+    Route::post('/chat/{agentId}/reply', [App\Http\Controllers\Admin\AdminChatController::class, 'reply'])->name('chat.reply');
+    
+    // Chat API endpoints for polling
+    Route::get('/api/chat/{agentId}/messages', [App\Http\Controllers\Admin\AdminChatController::class, 'getMessages'])->name('chat.api.messages');
+    Route::get('/api/chat/unread-count', [App\Http\Controllers\Admin\AdminChatController::class, 'getUnreadCount'])->name('chat.api.unread-count');
+    Route::get('/api/chat/notifications-list', [App\Http\Controllers\Admin\AdminChatController::class, 'getNotificationsList'])->name('chat.api.notifications-list');
 });
 
 // Profile routes - accessible by all authenticated users

@@ -26,7 +26,20 @@ class Role
 
         // Check if user role matches any of the required roles
         if (!in_array($user->role, $roles)) {
-            abort(403, 'Unauthorized access. This route is not accessible with your current role.');
+            // Instead of showing 403, redirect to appropriate dashboard based on role
+            switch ($user->role) {
+                case 'admin':
+                    return redirect()->route('admin.dashboard');
+                case 'agent':
+                    return redirect()->route('agent.dashboard');
+                case 'user':
+                    return redirect()->route('user.dashboard');
+                default:
+                    // If role is not set or invalid, redirect to login
+                    Auth::logout();
+                    return redirect()->route('login')
+                        ->with('error', 'Your account role is not properly configured. Please contact support.');
+            }
         }
 
         return $next($request);

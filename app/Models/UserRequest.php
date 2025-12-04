@@ -17,6 +17,8 @@ class UserRequest extends Model
         'first_name',
         'last_name',
         'email',
+        'social_id',
+        'social_provider',
         'phone',
         'password',
         

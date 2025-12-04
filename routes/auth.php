@@ -36,6 +36,19 @@ Route::middleware('guest')->group(function () {
 
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
 
+    // GitHub OAuth routes
+    Route::get('auth/github', [\App\Http\Controllers\Auth\GithubController::class, 'redirect'])
+        ->name('github.login');
+
+    Route::get('auth/github/callback', [\App\Http\Controllers\Auth\GithubController::class, 'callback'])
+        ->name('github.callback');
+
+    Route::get('auth/google', [\App\Http\Controllers\Auth\GoogleController::class, 'redirect'])
+        ->name('google.login');
+
+    Route::get('auth/google/callback', [\App\Http\Controllers\Auth\GoogleController::class, 'callback'])
+        ->name('google.callback');
+
     // Forgot Password Flow (New - 6-digit code)
     Route::get('forgot-password', [ForgotPasswordController::class, 'showForgotForm'])
         ->name('password.request');
