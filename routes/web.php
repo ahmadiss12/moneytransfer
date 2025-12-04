@@ -3,6 +3,7 @@
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SecureFileController;
 use App\Http\Controllers\SupportController;
+use App\Http\Controllers\ChatbotController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -99,6 +100,9 @@ Route::middleware('auth')->group(function () {
 // Support/Contact routes - accessible by everyone
 Route::get('/support', [SupportController::class, 'showForm'])->name('support.form');
 Route::post('/support', [SupportController::class, 'submitForm'])->name('support.submit');
+
+// Chatbot route - accessible by everyone (guests and authenticated users)
+Route::post('/chatbot/message', [ChatbotController::class, 'sendMessage'])->name('chatbot.message');
 
 require __DIR__.'/auth.php';
 require __DIR__.'/agent.php';
