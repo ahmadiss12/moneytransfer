@@ -58,11 +58,12 @@ class ExpireCashOutTransfers extends Command
                     continue;
                 }
 
-                // Refund the amount to sender's wallet
+                // Refund the amount + fees to sender's wallet
+                $refundAmount = $transfer->amount + ($transfer->fee_amount ?? 0);
                 if ($transfer->currency === 'LBP') {
-                    $sender->increment('balance_lbp', $transfer->amount);
+                    $sender->increment('balance_lbp', $refundAmount);
                 } else {
-                    $sender->increment('balance', $transfer->amount);
+                    $sender->increment('balance', $refundAmount);
                 }
 
                 // Update transfer status
@@ -74,7 +75,7 @@ class ExpireCashOutTransfers extends Command
                 DB::commit();
                 $refunded++;
 
-                $this->info("Refunded transfer ID: {$transfer->id} - Amount: {$transfer->amount} {$transfer->currency}");
+                $this->info("Refunded transfer ID: {$transfer->id} - Amount: {$refundAmount} {$transfer->currency} (amount + fees)");
             } catch (\Exception $e) {
                 DB::rollBack();
                 $failed++;

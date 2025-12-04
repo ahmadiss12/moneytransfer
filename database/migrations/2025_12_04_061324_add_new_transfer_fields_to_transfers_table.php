@@ -77,8 +77,8 @@ return new class extends Migration
             DB::statement('ALTER TABLE transfers MODIFY beneficiary_id BIGINT UNSIGNED NULL');
         }
 
-        // Re-add foreign key constraint (only if it doesn't exist)
-        if (!$foreignKeyName) {
+        // Re-add foreign key constraint (only if it was dropped)
+        if ($foreignKeyName) {
             Schema::table('transfers', function (Blueprint $table) {
                 $table->foreign('beneficiary_id')->references('id')->on('beneficiaries')->onDelete('cascade');
             });

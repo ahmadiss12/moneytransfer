@@ -427,7 +427,7 @@
                                         </div>
                                         <div class="beneficiary-details">
                                             <p class="beneficiary-name">{{ $beneficiary->first_name }} {{ $beneficiary->last_name }}</p>
-                                            <p class="beneficiary-info">{{ $beneficiary->country }}</p>
+                                            <p class="beneficiary-info">{{ $beneficiary->phone }}</p>
                                         </div>
                                         <a href="#" class="transfer-to-btn">Transfer</a>
                                     </div>

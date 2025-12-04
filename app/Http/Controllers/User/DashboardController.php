@@ -143,11 +143,15 @@ class DashboardController extends Controller
         $recentBeneficiaries = $user->beneficiaries()->latest()->take(5)->get();
         $beneficiariesForTransfer = $user->beneficiaries()->orderBy('first_name')->get();
         
+        // Check if profile is completed
+        $profileCompleted = $user->profile_completed ?? false;
+        
         return view('user.dashboard', compact(
             'stats',
             'recentTransfers',
             'recentBeneficiaries',
-            'beneficiariesForTransfer'
+            'beneficiariesForTransfer',
+            'profileCompleted'
         ))->with([
             'balance' => $user->balance ?? 0,
             'balance_lbp' => $user->balance_lbp ?? 0,
@@ -159,13 +163,6 @@ class DashboardController extends Controller
             'pending_lbp_total' => $pendingLbpTotal,
             'beneficiaries_count' => $beneficiariesCount,
         ]);
-
-        $recentTransfers = collect([]);
-        $recentBeneficiaries = collect([]);
-        $profileCompleted = auth()->user()->profile_completed ?? false;
-        
-        return view('user.dashboard', compact('stats', 'recentTransfers', 'recentBeneficiaries', 'profileCompleted'));
-
     }
 }
 
