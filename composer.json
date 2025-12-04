@@ -31,7 +31,8 @@
             "Database\\Seeders\\": "database/seeders/"
         },
         "files": [
-            "app/Helpers/EncryptHelper.php"
+            "app/Helpers/EncryptHelper.php",
+            "app/Helpers/SecurityHelper.php"
         ]
     },
     "autoload-dev": {
