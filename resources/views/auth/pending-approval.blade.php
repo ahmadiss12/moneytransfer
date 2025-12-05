@@ -21,12 +21,33 @@
         </p>
     </div>
 
+    @if(session('success'))
+        <div style="background: #d1fae5; color: #065f46; padding: 1rem; border-radius: 0.5rem; margin-bottom: 1.5rem;">
+            {{ session('success') }}
+        </div>
+    @endif
+
+    @if(session('info'))
+        <div style="background: #dbeafe; color: #1e40af; padding: 1rem; border-radius: 0.5rem; margin-bottom: 1.5rem;">
+            {{ session('info') }}
+        </div>
+    @endif
+
     <div class="additional-links">
         <div class="link-section">
             <p class="link-text">
-                <a href="{{ route('login') }}" class="create-account-link">
-                    Go to Login
-                </a>
+                @auth
+                    <a href="{{ route('logout') }}" class="create-account-link" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+                        Logout
+                    </a>
+                    <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
+                        @csrf
+                    </form>
+                @else
+                    <a href="{{ route('login') }}" class="create-account-link">
+                        Go to Login
+                    </a>
+                @endauth
             </p>
         </div>
     </div>

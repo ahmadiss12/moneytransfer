@@ -8,11 +8,13 @@ use App\Http\Controllers\Agent\AgentStoreSettingsController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Agent\AgentController;
 
-// All agent routes require authentication and agent role
-Route::middleware(['auth', 'role:agent', 'profile.completed'])->prefix('agent')->name('agent.')->group(function () {
-    
-    // Dashboard
+// Agent dashboard home - accessible even without profile completion
+Route::middleware(['auth', 'role:agent'])->prefix('agent')->name('agent.')->group(function () {
     Route::get('/dashboard', [AgentDashboardController::class, 'index'])->name('dashboard');
+});
+
+// All agent action routes require authentication, agent role, and profile completion
+Route::middleware(['auth', 'role:agent', 'profile.completed'])->prefix('agent')->name('agent.')->group(function () {
     Route::get('/history', [AgentDashboardController::class, 'history'])->name('history');
     
     // Transactions

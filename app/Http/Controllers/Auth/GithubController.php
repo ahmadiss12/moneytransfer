@@ -35,7 +35,7 @@ class GithubController extends Controller
                     ->with('error', 'GitHub account email is not public. Please make your email public in GitHub settings or use regular login.');
             }
 
-            // Check if user already exists in users table (approved)
+            // Check if user already exists in users table
             $user = User::where('email', $githubUser->email)
                 ->orWhere(function($query) use ($githubUser) {
                     $query->where('social_id', $githubUser->id)
@@ -44,7 +44,7 @@ class GithubController extends Controller
                 ->first();
 
             if ($user) {
-                // User already exists and is approved, log them in
+                // User already exists, log them in
                 // Update social info if not set
                 if (!$user->social_id) {
                     $user->update([
@@ -61,28 +61,11 @@ class GithubController extends Controller
                 // Update last login
                 $user->update(['last_login_at' => now()]);
                 
-                // Redirect based on user role
-                return $this->redirectToDashboard($user);
+                // Redirect based on profile completion and status
+                return $this->redirectAfterLogin($user);
             }
 
-            // Check if user request already exists (pending approval)
-            $existingRequest = UserRequest::where(function($query) use ($githubUser) {
-                $query->where('email', $githubUser->email)
-                      ->orWhere(function($q) use ($githubUser) {
-                          $q->where('social_id', (string)$githubUser->id)
-                            ->where('social_provider', 'github');
-                      });
-            })
-            ->whereNotIn('status', ['approved', 'rejected'])
-            ->first();
-
-            if ($existingRequest) {
-                // Request already exists and is pending, redirect to pending approval page
-                return redirect()->route('pending.approval')
-                    ->with('info', 'Your registration request is already pending admin approval.');
-            }
-
-            // Create new user request (not approved yet)
+            // Create new user directly (not approved yet)
             // Get name from GitHub - try name first, then nickname/login as fallback
             $githubName = $githubUser->name;
             
@@ -111,35 +94,38 @@ class GithubController extends Controller
             }
 
             // Generate unique phone number (since it's required and unique)
-            $phone = $this->generateUniquePhoneForRequest();
+            $phone = $this->generateUniquePhone();
 
-            // Create user request with minimal required data
-            // Since GitHub email is verified, we skip email verification step
-            // and go directly to pending_admin_approval status
-            UserRequest::create([
+            // Create user with status='pending_approval' and profile_completed=false
+            $user = User::create([
                 'first_name' => $firstName,
                 'last_name' => $lastName,
+                'name' => $githubName,
                 'email' => strtolower($githubUser->email),
-                'social_id' => (string)$githubUser->id, // Store GitHub ID
-                'social_provider' => 'github', // Store provider
+                'social_id' => (string)$githubUser->id,
+                'social_provider' => 'github',
                 'phone' => $phone,
-                'password' => Hash::make(Str::random(32)), // Random password since they use GitHub
-                'account_type' => 'user', // Default to user for GitHub OAuth
+                'password' => Hash::make(Str::random(32)),
+                'role' => 'user',
+                'status' => 'pending_approval', // Must be approved by admin
+                'profile_completed' => false, // Must complete application form
                 'email_verified' => true, // GitHub emails are verified
-                'status' => 'pending_admin_approval', // Skip email and KYC, go straight to admin approval
-                // Set default values for required fields (can be updated by admin or user later)
-                'gender' => 'male',
-                'dob' => '1990-01-01',
-                'city' => 'Unknown',
-                'country' => 'Lebanon',
-                'id_type' => 'national_id',
-                'id_number' => 'GITHUB_' . $githubUser->id, // Placeholder
-                'id_front_path' => '', // Empty, needs to be uploaded
+                'phone_verified' => false,
+                'whatsapp_verified' => false,
+                'balance' => 0,
+                'balance_lbp' => 0,
+                'preferred_currency' => 'USD',
             ]);
 
-            // Redirect to pending approval page
-            return redirect()->route('pending.approval')
-                ->with('success', 'Your registration request has been submitted. Please wait for admin approval.');
+            // Log in the new user
+            Auth::login($user);
+            
+            // Force session regeneration
+            request()->session()->regenerate(true);
+
+            // Redirect to application form to complete profile
+            return redirect()->route('application.form')
+                ->with('success', 'Welcome! Please complete your profile to continue.');
 
         } catch (\Exception $e) {
             \Log::error('GitHub OAuth Error: ' . $e->getMessage());
@@ -161,19 +147,42 @@ class GithubController extends Controller
     }
 
     /**
-     * Generate a unique phone number for GitHub users (checking both users and user_requests).
+     * Generate a unique phone number for GitHub users.
      */
-    private function generateUniquePhoneForRequest(): string
+    private function generateUniquePhone(): string
     {
         do {
             // Generate a random phone number
             $phone = '961' . rand(1000000, 9999999); // Lebanon format
-        } while (
-            User::where('phone', $phone)->exists() || 
-            UserRequest::where('phone', $phone)->exists()
-        );
+        } while (User::where('phone', $phone)->exists());
 
         return $phone;
+    }
+
+    /**
+     * Redirect user after login based on profile completion and status.
+     */
+    private function redirectAfterLogin($user)
+    {
+        // Check if profile is not completed
+        if (!$user->profile_completed) {
+            return redirect()->route('application.form')
+                ->with('info', 'Please complete your profile to continue.');
+        }
+
+        // Check user status
+        if ($user->status === 'pending_approval') {
+            return redirect()->route('pending.approval')
+                ->with('info', 'Your account is pending admin approval.');
+        }
+
+        if (in_array($user->status, ['inactive', 'rejected', 'blocked'])) {
+            return redirect()->route('account.blocked')
+                ->with('error', 'Your account has been ' . $user->status . '. Please contact support.');
+        }
+
+        // User is approved, redirect to dashboard
+        return $this->redirectToDashboard($user);
     }
 
     /**

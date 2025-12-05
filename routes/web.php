@@ -24,11 +24,14 @@ Route::get('/', function () {
 });
 
 // User routes - only accessible by users
-// Dashboard accessible even without profile completion (middleware allows it)
-Route::middleware(['auth', 'role:user', 'profile.completed'])->group(function () {
+// Dashboard home accessible even without profile completion (middleware allows it)
+Route::middleware(['auth', 'role:user'])->group(function () {
     Route::get('/user/dashboard', [App\Http\Controllers\User\DashboardController::class, 'index'])->name('user.dashboard');
     Route::get('/dashboard', [App\Http\Controllers\User\DashboardController::class, 'index'])->name('dashboard');
-    
+});
+
+// User action routes - require profile completion and approval
+Route::middleware(['auth', 'role:user', 'profile.completed'])->group(function () {
     // Transfer routes
     Route::post('/transfers/wallet-to-wallet', [App\Http\Controllers\User\UserTransferController::class, 'walletToWallet'])->name('transfers.wallet-to-wallet');
     Route::post('/transfers/cash-out', [App\Http\Controllers\User\UserTransferController::class, 'cashOut'])->name('transfers.cash-out');
@@ -50,10 +53,15 @@ Route::middleware(['auth', 'role:user', 'profile.completed'])->group(function ()
 });
 
 // Agent routes - only accessible by agents
-// Dashboard accessible even without profile completion (middleware allows it)
-Route::middleware(['auth', 'role:agent', 'profile.completed'])->group(function () {
+// Dashboard home accessible even without profile completion (middleware allows it)
+Route::middleware(['auth', 'role:agent'])->group(function () {
     Route::get('/agent/dashboard', [App\Http\Controllers\Agent\AgentDashboardController::class, 'index'])->name('agent.dashboard');
     Route::get('/agent-dashboard', [App\Http\Controllers\Agent\AgentDashboardController::class, 'index']);
+});
+
+// Agent action routes - require profile completion and approval
+Route::middleware(['auth', 'role:agent', 'profile.completed'])->group(function () {
+    // Agent action routes will be added here if needed
 });
 
 // Admin routes - only accessible by admins

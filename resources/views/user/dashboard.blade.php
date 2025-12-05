@@ -136,6 +136,37 @@
                 </div>
             </header>
 
+            <!-- Status Banners -->
+            @if(Auth::check())
+                @if(!Auth::user()->profile_completed)
+                    <div class="bg-gradient-to-r from-amber-50 to-yellow-50 border-2 border-amber-400 rounded-lg p-4 mb-6 flex items-center justify-between gap-4 shadow-sm">
+                        <div class="flex items-center gap-3 flex-1 min-w-0">
+                            <svg class="w-6 h-6 text-amber-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                            </svg>
+                            <div class="flex-1 min-w-0">
+                                <h3 class="text-base font-semibold text-amber-900 mb-0.5">Your profile is incomplete</h3>
+                                <p class="text-sm text-amber-800">Please complete your profile to access all features.</p>
+                            </div>
+                        </div>
+                        <a href="{{ route('application.form') }}" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0">
+                            Complete Profile
+                        </a>
+                    </div>
+                @elseif(Auth::user()->status === 'pending_approval')
+                    <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-400 rounded-lg p-4 mb-6 flex items-center justify-between gap-4 shadow-sm">
+                        <div class="flex items-center gap-3 flex-1 min-w-0">
+                            <svg class="w-6 h-6 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <div class="flex-1 min-w-0">
+                                <h3 class="text-base font-semibold text-blue-900 mb-0.5">Your account is pending approval</h3>
+                                <p class="text-sm text-blue-800">Please wait until an admin approves your account to access all features.</p>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+            @endif
 
             <!-- Balance Box -->
             <div class="balance-box">
@@ -167,42 +198,6 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Profile Completion Banner -->
-            @if (!$profileCompleted)
-                <div class="bg-gradient-to-r from-amber-50 to-yellow-50 border-2 border-amber-400 rounded-lg p-4 mb-6 flex items-center justify-between gap-4 shadow-sm">
-                    <div class="flex items-center gap-3 flex-1 min-w-0">
-                        <svg class="w-6 h-6 text-amber-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-                        </svg>
-                        <div class="flex-1 min-w-0">
-                            <h3 class="text-base font-semibold text-amber-900 mb-0.5">Your profile is incomplete</h3>
-                            <p class="text-sm text-amber-800">Please complete your profile to access all features.</p>
-                        </div>
-                    </div>
-                    <a href="{{ route('complete-profile') }}" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0">
-                        Complete Profile
-                    </a>
-                </div>
-            @endif
-
-            <!-- Admin Approval Pending Banner -->
-            @php
-                $user = Auth::user();
-                $showApprovalBanner = $profileCompleted && $user && $user->status === 'pending_approval';
-            @endphp
-            @if ($showApprovalBanner)
-                <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-400 rounded-lg p-4 mb-6 flex items-center gap-3 shadow-sm">
-                    <svg class="w-6 h-6 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                    <div class="flex-1 min-w-0">
-                        <h3 class="text-base font-semibold text-blue-900 mb-0.5">Waiting for Admin Approval</h3>
-                        <p class="text-sm text-blue-800">Your profile has been submitted successfully. Please wait for admin approval to access all features.</p>
-                    </div>
-                </div>
-            @endif
-
 
             <!-- Stats Cards -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">

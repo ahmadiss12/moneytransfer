@@ -41,7 +41,7 @@ Route::middleware('guest')->group(function () {
     Route::get('auth/google/callback', [\App\Http\Controllers\Auth\GoogleController::class, 'callback'])
         ->name('google.callback');
 
-    // Pending Approval Page
+    // Pending Approval Page (accessible to guests and authenticated users)
     Route::get('pending-approval', function () {
         return view('auth.pending-approval');
     })->name('pending.approval');
@@ -67,11 +67,27 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    // Complete Profile (accessible even if profile not completed)
+    // Complete Profile / Application Form (accessible even if profile not completed)
     Route::get('complete-profile', [\App\Http\Controllers\Auth\CompleteProfileController::class, 'show'])
         ->name('complete-profile');
     Route::post('complete-profile', [\App\Http\Controllers\Auth\CompleteProfileController::class, 'store'])
         ->name('complete-profile.store');
+    
+    // Application form routes (aliases for complete-profile)
+    Route::get('application', [\App\Http\Controllers\Auth\CompleteProfileController::class, 'show'])
+        ->name('application.form');
+    Route::post('application', [\App\Http\Controllers\Auth\CompleteProfileController::class, 'store'])
+        ->name('application.submit');
+    
+    // Account blocked page
+    Route::get('account-blocked', function () {
+        return view('auth.account-blocked');
+    })->name('account.blocked');
+    
+    // Inactive account page
+    Route::get('inactive-account', function () {
+        return view('auth.inactive-account');
+    })->name('inactive.account');
 
     Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])
         ->name('password.confirm');
