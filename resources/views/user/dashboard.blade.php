@@ -91,15 +91,15 @@
         <!-- Main Content -->
         <main class="main-content">
             <!-- Header -->
-            <header class="flex items-center justify-between mb-6">
-                <div class="flex flex-col">
-                    <h2 class="text-2xl font-bold text-gray-900 leading-tight">Dashboard</h2>
-                    <p class="text-sm text-gray-600 mt-0.5">Welcome back, {{ Auth::check() && Auth::user()->name ? Auth::user()->name : 'User' }}!</p>
+            <header class="dashboard-header">
+                <div class="header-left">
+                    <h2 class="page-title">Dashboard</h2>
+                    <p class="page-subtitle">Welcome back, {{ Auth::check() && Auth::user()->name ? Auth::user()->name : 'User' }}!</p>
                 </div>
 
                 <div class="header-right">
                     <div class="notification-wrapper" style="position: relative;">
-                        <button class="notification-btn" id="notificationBtn" type="button" style="background: none; border: none; cursor: pointer; position: relative;">
+                        <button class="notification-btn" id="notificationBtn" type="button">
                             <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
                             </svg>
@@ -121,17 +121,6 @@
                         <div class="user-avatar">
                             {{ Auth::check() && Auth::user()->name ? strtoupper(substr(Auth::user()->name, 0, 1)) : 'U' }}
                         </div>
-
-                <div class="flex items-center gap-3">
-                    <button class="relative p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
-                        </svg>
-                        <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
-                    </button>
-                    <div class="w-9 h-9 bg-blue-600 rounded-full flex items-center justify-center text-white font-semibold text-sm">
-                        {{ Auth::check() && Auth::user()->name ? strtoupper(substr(Auth::user()->name, 0, 1)) : 'U' }}
-
                     </div>
                 </div>
             </header>
@@ -200,76 +189,52 @@
             </div>
 
             <!-- Stats Cards -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                <div class="bg-white rounded-lg shadow-sm p-5 border border-gray-100 flex items-center gap-4 h-full">
-                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-sent">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
                         </svg>
                     </div>
-
                     <div class="stat-content">
                         <p class="stat-label">Total Sent</p>
-                        <p class="stat-value" id="summary-sent">0</p>
-
-                    <div class="flex-1 min-w-0">
-                        <p class="text-sm text-gray-600 mb-1">Total Sent</p>
-                        <p class="text-2xl font-bold text-gray-900">{{ $stats['total_sent'] }}</p>
-
+                        <p class="stat-value" id="summary-sent">$0.00</p>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-lg shadow-sm p-5 border border-gray-100 flex items-center gap-4 h-full">
-                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-received">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path>
                         </svg>
                     </div>
-
                     <div class="stat-content">
                         <p class="stat-label">Total Received</p>
-                        <p class="stat-value" id="summary-received">0</p>
-
-                    <div class="flex-1 min-w-0">
-                        <p class="text-sm text-gray-600 mb-1">Total Received</p>
-                        <p class="text-2xl font-bold text-gray-900">{{ $stats['total_received'] }}</p>
-
+                        <p class="stat-value" id="summary-received">$0.00</p>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-lg shadow-sm p-5 border border-gray-100 flex items-center gap-4 h-full">
-                    <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-pending">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
                     </div>
-
                     <div class="stat-content">
                         <p class="stat-label">Pending</p>
-                        <p class="stat-value" id="summary-pending">0</p>
-
-                    <div class="flex-1 min-w-0">
-                        <p class="text-sm text-gray-600 mb-1">Pending</p>
-                        <p class="text-2xl font-bold text-gray-900">{{ $stats['pending_transfers'] }}</p>
-
+                        <p class="stat-value" id="summary-pending">$0.00</p>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-lg shadow-sm p-5 border border-gray-100 flex items-center gap-4 h-full">
-                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-beneficiaries">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
                         </svg>
                     </div>
-
                     <div class="stat-content">
                         <p class="stat-label">Beneficiaries</p>
                         <p class="stat-value" id="summary-beneficiaries">{{ $beneficiaries_count ?? 0 }}</p>
-
-                    <div class="flex-1 min-w-0">
-                        <p class="text-sm text-gray-600 mb-1">Beneficiaries</p>
-                        <p class="text-2xl font-bold text-gray-900">{{ $stats['total_beneficiaries'] }}</p>
-
                     </div>
                 </div>
             </div>
@@ -280,7 +245,7 @@
                 <div class="content-card">
                     <div class="card-header">
                         <h3 class="card-title">Recent Transfers</h3>
-                        <a href="#" class="card-link">View All</a>
+                        <a href="{{ route('transactions.index') }}" class="card-link">View All</a>
                     </div>
                     <div class="card-content">
                         @if($recentTransfers->count() > 0)
@@ -509,9 +474,9 @@
                                     <svg width="16" height="16" fill="none" stroke="#9CA3AF" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
                                     </svg>
-                                    <input type="text" id="beneficiarySearchInput" placeholder="Search beneficiary...">
+                                    <input type="text" id="beneficiarySearchInput" placeholder="Search beneficiary..." autocomplete="off">
                                 </div>
-                                <select name="beneficiary_select" class="form-input" id="beneficiarySelect">
+                                <select name="beneficiary_select" class="form-input" id="beneficiarySelect" style="pointer-events: auto; z-index: 10;">
                                     <option value="">Select beneficiary</option>
                                     @foreach($transferBeneficiaries as $beneficiary)
                                         <option
@@ -786,41 +751,56 @@
             }
         }
 
+        // Beneficiary select functionality - select works normally, search filters options
         if (beneficiarySelect) {
-            beneficiarySelect.addEventListener('focus', openBeneficiarySearch);
-            beneficiarySelect.addEventListener('click', openBeneficiarySearch);
+            // Show search input by default (always visible for better UX)
+            if (beneficiarySelectWrapper) {
+                beneficiarySelectWrapper.classList.add('active');
+            }
+
+            // Filter options when user types in search
+            beneficiarySearchInput?.addEventListener('input', () => {
+                filterBeneficiaryOptions();
+            });
+
+            // When select changes, auto-fill the phone and show hint
+            beneficiarySelect.addEventListener('change', () => {
+                const option = beneficiarySelect.options[beneficiarySelect.selectedIndex];
+                if (option && option.value) {
+                    if (beneficiaryPhoneInput) {
+                        beneficiaryPhoneInput.value = option.value;
+                    }
+                    if (beneficiaryHint) {
+                        beneficiaryHint.textContent = `${option.dataset.name} – ${option.value}`;
+                    }
+                } else if (beneficiaryHint) {
+                    beneficiaryHint.textContent = '';
+                }
+                // Clear search when selection is made
+                if (beneficiarySearchInput) {
+                    beneficiarySearchInput.value = '';
+                    filterBeneficiaryOptions();
+                }
+            });
+
+            // Handle keyboard in search
+            beneficiarySearchInput?.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
+                    beneficiarySearchInput.value = '';
+                    filterBeneficiaryOptions();
+                    beneficiarySelect?.focus();
+                }
+                // Allow Enter to select first visible option
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    const visibleOptions = Array.from(beneficiarySelect.options).filter(opt => !opt.hidden && opt.value);
+                    if (visibleOptions.length > 0) {
+                        beneficiarySelect.value = visibleOptions[0].value;
+                        beneficiarySelect.dispatchEvent(new Event('change'));
+                    }
+                }
+            });
         }
-
-        beneficiarySearchInput?.addEventListener('input', filterBeneficiaryOptions);
-
-        beneficiarySelect?.addEventListener('change', () => {
-            const option = beneficiarySelect.options[beneficiarySelect.selectedIndex];
-            if (option && option.value) {
-                if (beneficiaryPhoneInput) {
-                    beneficiaryPhoneInput.value = option.value;
-                }
-                if (beneficiaryHint) {
-                    beneficiaryHint.textContent = `${option.dataset.name} – ${option.value}`;
-                }
-            } else if (beneficiaryHint) {
-                beneficiaryHint.textContent = '';
-            }
-            closeBeneficiarySearch();
-        });
-
-        document.addEventListener('click', (event) => {
-            if (beneficiarySelectWrapper && !beneficiarySelectWrapper.contains(event.target)) {
-                closeBeneficiarySearch();
-            }
-        });
-
-        beneficiarySearchInput?.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                closeBeneficiarySearch();
-                beneficiarySelect?.blur();
-            }
-        });
 
         function showTransferConfirm(form) {
             walletFormRef = form;
@@ -1400,10 +1380,12 @@
         }
         .beneficiary-select-wrapper select {
             position: relative;
-            z-index: 1;
+            z-index: 2;
+            pointer-events: auto;
+            cursor: pointer;
         }
         .beneficiary-search-inline {
-            display: none;
+            display: flex;
             align-items: center;
             gap: 0.4rem;
             padding: 0.6rem 0.8rem;
@@ -1411,6 +1393,8 @@
             border-radius: 10px;
             background: #F9FAFB;
             box-shadow: inset 0 1px 2px rgba(15,23,42,0.06);
+            z-index: 1;
+            margin-bottom: 0.5rem;
         }
         .beneficiary-search-inline input {
             border: none;
@@ -1419,8 +1403,12 @@
             outline: none;
             font-size: 0.9rem;
         }
-        .beneficiary-select-wrapper.active .beneficiary-search-inline {
-            display: flex;
+        /* Ensure select is always clickable and above search */
+        .beneficiary-select-wrapper select {
+            position: relative;
+            z-index: 10;
+            pointer-events: auto;
+            cursor: pointer;
         }
         .helper-text {
             display: block;
@@ -1559,6 +1547,8 @@
             const pendingEl = document.getElementById('summary-pending');
             const beneficiariesEl = document.getElementById('summary-beneficiaries');
 
+            if (!sentEl || !receivedEl || !pendingEl || !beneficiariesEl) return;
+
             if (activeCurrency === 'USD') {
                 // Format USD values
                 sentEl.textContent = '$' + number_format(summary.sent_usd, 2);
@@ -1572,7 +1562,9 @@
             }
 
             // Beneficiaries count doesn't depend on currency
-            beneficiariesEl.textContent = summary.beneficiaries;
+            if (beneficiariesEl) {
+                beneficiariesEl.textContent = summary.beneficiaries;
+            }
         }
 
         // Initialize on page load
@@ -1648,11 +1640,13 @@
         // Function to update notification badge
         function updateNotificationBadge(count) {
             notificationCount = count;
-            if (count > 0) {
-                notificationBadge.textContent = count;
-                notificationBadge.style.display = 'flex';
-            } else {
-                notificationBadge.style.display = 'none';
+            if (notificationBadge) {
+                if (count > 0) {
+                    notificationBadge.textContent = count;
+                    notificationBadge.style.display = 'flex';
+                } else {
+                    notificationBadge.style.display = 'none';
+                }
             }
         }
 
