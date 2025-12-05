@@ -41,6 +41,11 @@ Route::middleware('guest')->group(function () {
     Route::get('auth/google/callback', [\App\Http\Controllers\Auth\GoogleController::class, 'callback'])
         ->name('google.callback');
 
+    // Pending Approval Page (for OAuth signups)
+    Route::get('pending-approval', function () {
+        return view('auth.pending-approval');
+    })->name('pending.approval');
+
     // Forgot Password Flow (New - 6-digit code)
     Route::get('forgot-password', [ForgotPasswordController::class, 'showForgotForm'])
         ->name('password.request');

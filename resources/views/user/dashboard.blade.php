@@ -210,16 +210,16 @@
             <!-- Admin Approval Pending Banner -->
             @php
                 $user = Auth::user();
-                $showApprovalBanner = $profileCompleted && $user && $user->status === 'pending_approval';
+                $showApprovalBanner = $user && $user->status === 'pending_approval';
             @endphp
             @if ($showApprovalBanner)
-                <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-400 rounded-lg p-4 mb-6 flex items-center gap-3 shadow-sm">
-                    <svg class="w-6 h-6 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="bg-gradient-to-r from-amber-50 to-yellow-50 border-2 border-amber-400 rounded-lg p-4 mb-6 flex items-center gap-3 shadow-sm">
+                    <svg class="w-6 h-6 text-amber-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                     </svg>
                     <div class="flex-1 min-w-0">
-                        <h3 class="text-base font-semibold text-blue-900 mb-0.5">Waiting for Admin Approval</h3>
-                        <p class="text-sm text-blue-800">Your profile has been submitted successfully. Please wait for admin approval to access all features.</p>
+                        <h3 class="text-base font-semibold text-amber-900 mb-0.5">Account Pending Approval</h3>
+                        <p class="text-sm text-amber-800">Your account is pending admin approval. You can browse your dashboard but actions (transfers, transactions, etc.) are disabled until your account is approved.</p>
                     </div>
                 </div>
             @endif
@@ -246,7 +246,7 @@
                         </svg>
                     </div>
                     <div class="stat-content">
-                        <p class="stat-label">Total Received</p>
+                        <p class="stat-label">Wallet Balance</p>
                         <p class="stat-value" id="summary-received">0</p>
                     </div>
                 </div>
@@ -845,14 +845,44 @@
         }
 
         function confirmWalletTransfer() {
-            if (!walletFormRef) return;
+            if (!walletFormRef) {
+                console.error('walletFormRef is null');
+                showTransferAlert('error', 'Form reference is missing. Please try again.');
+                return;
+            }
 
             const form = walletFormRef;
+            
+            // Collect form data properly
             const formData = new FormData(form);
+            const data = {};
+            for (let [key, value] of formData.entries()) {
+                data[key] = value;
+            }
 
-            const submitBtn = form.querySelector('button[type="submit"]');
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Sending...';
+            // Validate required fields
+            if (!data.receiver_phone || !data.amount || !data.currency) {
+                showTransferAlert('error', 'Please fill in all required fields.');
+                return;
+            }
+
+            // Hide confirmation overlay first
+            hideTransferConfirm();
+
+            // Find submit button - try multiple selectors
+            const submitBtn = form.querySelector('button[type="submit"]') || 
+                            form.querySelector('.btn-primary[type="button"]') ||
+                            document.querySelector('#walletToWalletFormElement button.btn-primary');
+            
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Sending...';
+            }
+
+            // Show loading alert
+            showTransferAlert('success', 'Processing transfer...');
+
+            console.log('Sending transfer data:', data);
 
             fetch('{{ route("transfers.wallet-to-wallet") }}', {
                 method: 'POST',
@@ -861,9 +891,14 @@
                     'Content-Type': 'application/json',
                     'Accept': 'application/json'
                 },
-                body: JSON.stringify(Object.fromEntries(formData))
+                body: JSON.stringify(data)
             })
-            .then(response => response.json())
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
             .then(data => {
                 if (data.success) {
                     showTransferAlert('success', 'Transfer completed successfully.');
@@ -873,18 +908,20 @@
                     }, 1200);
                 } else {
                     showTransferAlert('error', data.message || 'Transfer failed. Please try again.');
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = 'Send';
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = 'Send';
+                    }
                 }
             })
             .catch(error => {
-                console.error('Error:', error);
+                console.error('Transfer error:', error);
                 showTransferAlert('error', 'An error occurred. Please try again.');
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Send';
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Send';
+                }
             });
-            
-            hideTransferConfirm();
         }
 
         // Cash Out submission
@@ -1130,7 +1167,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            z-index: 1000;
+            z-index: 2000 !important; /* Above chatbot (999) */
             padding: 1rem;
         }
 
@@ -1140,6 +1177,8 @@
             width: 100%;
             max-width: 600px;
             max-height: 90vh;
+            position: relative;
+            z-index: 2001 !important; /* Above modal overlay */
             overflow-y: auto;
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
         }
@@ -1203,11 +1242,11 @@
             display: none;
             align-items: center;
             justify-content: center;
-            z-index: 20;
+            z-index: 2001 !important; /* Above modal overlay (2000) */
         }
         #ltnAlertOverlay {
             position: fixed;
-            z-index: 1001;
+            z-index: 2002 !important; /* Above confirm overlay */
         }
         .transfer-confirm-card {
             background: #fff;
@@ -1483,8 +1522,8 @@
         const summary = {
             sent_usd: {{ $total_sent_usd ?? 0 }},
             sent_lbp: {{ $total_sent_lbp ?? 0 }},
-            received_usd: {{ $total_received_usd ?? 0 }},
-            received_lbp: {{ $total_received_lbp ?? 0 }},
+            receiver_balance_usd: {{ $receiver_balance_usd ?? 0 }},
+            receiver_balance_lbp: {{ $receiver_balance_lbp ?? 0 }},
             pending_usd: {{ $pending_usd_total ?? 0 }},
             pending_lbp: {{ $pending_lbp_total ?? 0 }},
             beneficiaries: {{ $beneficiaries_count ?? 0 }}
@@ -1600,15 +1639,19 @@
             const pendingEl = document.getElementById('summary-pending');
             const beneficiariesEl = document.getElementById('summary-beneficiaries');
 
+            // Use current balance from window variables (updated in real-time) instead of static summary
+            const currentBalanceUsd = window.usdBalance ?? summary.receiver_balance_usd ?? 0;
+            const currentBalanceLbp = window.lbpBalance ?? summary.receiver_balance_lbp ?? 0;
+
             if (activeCurrency === 'USD') {
                 // Format USD values
                 sentEl.textContent = '$' + number_format(summary.sent_usd, 2);
-                receivedEl.textContent = '$' + number_format(summary.received_usd, 2);
+                receivedEl.textContent = '$' + number_format(currentBalanceUsd, 2);
                 pendingEl.textContent = '$' + number_format(summary.pending_usd, 2);
             } else {
                 // Format LBP values (no decimals)
                 sentEl.textContent = number_format(summary.sent_lbp, 0) + ' LBP';
-                receivedEl.textContent = number_format(summary.received_lbp, 0) + ' LBP';
+                receivedEl.textContent = number_format(currentBalanceLbp, 0) + ' LBP';
                 pendingEl.textContent = number_format(summary.pending_lbp, 0) + ' LBP';
             }
 
@@ -1987,8 +2030,9 @@
                             window.lbpBalance = e.balance_lbp;
                         }
                         
-                        // Re-render balance display
+                        // Re-render balance display and summary
                         renderBalance();
+                        renderSummary();
                     }
                 })
                 .listen('.MoneyReceived', (e) => {
@@ -2042,6 +2086,7 @@
                             window.lbpBalance = e.balance_lbp;
                         }
                         renderBalance();
+                        renderSummary();
                     }
                 });
         }

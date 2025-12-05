@@ -58,33 +58,9 @@ class DashboardController extends Controller
             ->selectRaw('COALESCE(SUM(COALESCE(amount, send_amount, 0)), 0) as total')
             ->value('total') ?? 0;
 
-        // Total Received (USD) - wallet_to_wallet only, status: completed or received
-        $totalReceivedUsd = Transfer::where('receiver_id', $userId)
-            ->where('type', 'wallet_to_wallet')
-            ->where(function($query) {
-                $query->where('currency', 'USD')
-                      ->orWhere(function($q) {
-                          $q->whereNull('currency')
-                            ->where('destination_currency', 'USD');
-                      });
-            })
-            ->whereIn('status', ['completed', 'received'])
-            ->selectRaw('COALESCE(SUM(COALESCE(amount, receive_amount, 0)), 0) as total')
-            ->value('total') ?? 0;
-
-        // Total Received (LBP)
-        $totalReceivedLbp = Transfer::where('receiver_id', $userId)
-            ->where('type', 'wallet_to_wallet')
-            ->where(function($query) {
-                $query->where('currency', 'LBP')
-                      ->orWhere(function($q) {
-                          $q->whereNull('currency')
-                            ->where('destination_currency', 'LBP');
-                      });
-            })
-            ->whereIn('status', ['completed', 'received'])
-            ->selectRaw('COALESCE(SUM(COALESCE(amount, receive_amount, 0)), 0) as total')
-            ->value('total') ?? 0;
+        // Receiver Balance - use actual wallet balance, not sum of received transfers
+        $receiverBalanceUsd = $user->balance ?? 0;
+        $receiverBalanceLbp = $user->balance_lbp ?? 0;
 
         // Pending (USD) - only sender's pending transfers
         $pendingUsdTotal = Transfer::where('sender_id', $userId)
@@ -164,8 +140,8 @@ class DashboardController extends Controller
             'balance_lbp' => $user->balance_lbp ?? 0,
             'total_sent_usd' => $totalSentUsd,
             'total_sent_lbp' => $totalSentLbp,
-            'total_received_usd' => $totalReceivedUsd,
-            'total_received_lbp' => $totalReceivedLbp,
+            'receiver_balance_usd' => $receiverBalanceUsd,
+            'receiver_balance_lbp' => $receiverBalanceLbp,
             'pending_usd_total' => $pendingUsdTotal,
             'pending_lbp_total' => $pendingLbpTotal,
             'beneficiaries_count' => $beneficiariesCount,

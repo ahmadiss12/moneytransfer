@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Models\UserRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -65,24 +64,7 @@ class GithubController extends Controller
                 return $this->redirectToDashboard($user);
             }
 
-            // Check if user request already exists (pending approval)
-            $existingRequest = UserRequest::where(function($query) use ($githubUser) {
-                $query->where('email', $githubUser->email)
-                      ->orWhere(function($q) use ($githubUser) {
-                          $q->where('social_id', (string)$githubUser->id)
-                            ->where('social_provider', 'github');
-                      });
-            })
-            ->whereNotIn('status', ['approved', 'rejected'])
-            ->first();
-
-            if ($existingRequest) {
-                // Request already exists and is pending, redirect to pending approval page
-                return redirect()->route('pending.approval')
-                    ->with('info', 'Your registration request is already pending admin approval.');
-            }
-
-            // Create new user request (not approved yet)
+            // Create User directly (not UserRequest) - OAuth users can access dashboard but actions are blocked
             // Get name from GitHub - try name first, then nickname/login as fallback
             $githubName = $githubUser->name;
             
@@ -113,33 +95,44 @@ class GithubController extends Controller
             // Generate unique phone number (since it's required and unique)
             $phone = $this->generateUniquePhoneForRequest();
 
-            // Create user request with minimal required data
-            // Since GitHub email is verified, we skip email verification step
-            // and go directly to pending_admin_approval status
-            UserRequest::create([
+            // Create User directly with pending_approval status
+            // User can access dashboard but actions will be blocked by middleware
+            $user = User::create([
                 'first_name' => $firstName,
                 'last_name' => $lastName,
+                'name' => $githubName,
                 'email' => strtolower($githubUser->email),
-                'social_id' => (string)$githubUser->id, // Store GitHub ID
-                'social_provider' => 'github', // Store provider
+                'social_id' => (string)$githubUser->id,
+                'social_provider' => 'github',
                 'phone' => $phone,
                 'password' => Hash::make(Str::random(32)), // Random password since they use GitHub
-                'account_type' => 'user', // Default to user for GitHub OAuth
-                'email_verified' => true, // GitHub emails are verified
-                'status' => 'pending_admin_approval', // Skip email and KYC, go straight to admin approval
-                // Set default values for required fields (can be updated by admin or user later)
+                'role' => 'user',
+                'status' => 'pending_approval', // Pending admin approval
+                'profile_completed' => false, // Profile not completed yet
+                'email_verified_at' => now(), // GitHub emails are verified
+                // Set default values for required fields (can be updated by user later)
                 'gender' => 'male',
                 'dob' => '1990-01-01',
                 'city' => 'Unknown',
                 'country' => 'Lebanon',
                 'id_type' => 'national_id',
                 'id_number' => 'GITHUB_' . $githubUser->id, // Placeholder
-                'id_front_path' => '', // Empty, needs to be uploaded
+                'balance' => 0,
+                'balance_lbp' => 0,
             ]);
 
-            // Redirect to pending approval page
-            return redirect()->route('pending.approval')
-                ->with('success', 'Your registration request has been submitted. Please wait for admin approval.');
+            // Log the user in
+            Auth::login($user);
+            
+            // Force session regeneration to prevent session fixation
+            request()->session()->regenerate(true);
+            
+            // Update last login
+            $user->update(['last_login_at' => now()]);
+
+            // Redirect to dashboard (actions will be blocked by middleware until approved)
+            return redirect()->route('dashboard')
+                ->with('info', 'Welcome! Your account is pending admin approval. You can view your dashboard but actions are disabled until approval.');
 
         } catch (\Exception $e) {
             \Log::error('GitHub OAuth Error: ' . $e->getMessage());
@@ -161,7 +154,7 @@ class GithubController extends Controller
     }
 
     /**
-     * Generate a unique phone number for GitHub users (checking both users and user_requests).
+     * Generate a unique phone number for GitHub users (checking users table).
      */
     private function generateUniquePhoneForRequest(): string
     {
@@ -169,8 +162,7 @@ class GithubController extends Controller
             // Generate a random phone number
             $phone = '961' . rand(1000000, 9999999); // Lebanon format
         } while (
-            User::where('phone', $phone)->exists() || 
-            UserRequest::where('phone', $phone)->exists()
+            User::where('phone', $phone)->exists()
         );
 
         return $phone;

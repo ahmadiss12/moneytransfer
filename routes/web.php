@@ -23,12 +23,14 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
-// User routes - only accessible by users
-// Dashboard accessible even without profile completion (middleware allows it)
-Route::middleware(['auth', 'role:user', 'profile.completed'])->group(function () {
+// User routes - Dashboard accessible without profile completion or approval
+Route::middleware(['auth', 'role:user'])->group(function () {
     Route::get('/user/dashboard', [App\Http\Controllers\User\DashboardController::class, 'index'])->name('user.dashboard');
     Route::get('/dashboard', [App\Http\Controllers\User\DashboardController::class, 'index'])->name('dashboard');
-    
+});
+
+// User action routes - require profile completion AND admin approval
+Route::middleware(['auth', 'role:user', 'profile.completed', 'check.admin.approval'])->group(function () {
     // Transfer routes
     Route::post('/transfers/wallet-to-wallet', [App\Http\Controllers\User\UserTransferController::class, 'walletToWallet'])->name('transfers.wallet-to-wallet');
     Route::post('/transfers/cash-out', [App\Http\Controllers\User\UserTransferController::class, 'cashOut'])->name('transfers.cash-out');
