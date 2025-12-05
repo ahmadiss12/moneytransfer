@@ -68,7 +68,17 @@
     pointer-events: none;
 }
 
-.chatbot-widget * {
+/* Only the toggle button should be clickable when minimized */
+.chatbot-toggle {
+    pointer-events: auto;
+}
+
+/* When window is active, allow pointer events on window and its children */
+.chatbot-window.active {
+    pointer-events: all;
+}
+
+.chatbot-window.active * {
     pointer-events: auto;
 }
 
@@ -140,7 +150,7 @@
     overflow: hidden;
     opacity: 0;
     transform: translateY(20px) scale(0.95);
-    pointer-events: none;
+    pointer-events: none !important;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     animation: chatbotBounce 0.5s ease-out 0.3s;
     z-index: 99998;
@@ -149,7 +159,7 @@
 .chatbot-window.active {
     opacity: 1;
     transform: translateY(0) scale(1);
-    pointer-events: all;
+    pointer-events: all !important;
 }
 
 /* Chat Header */

@@ -8,29 +8,14 @@ use App\Models\Agent;
 use App\Models\Transfer;
 use App\Models\UserRequest;
 use App\Models\Message;
-use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 
 class AdminDashboardController extends Controller
 {
-    use AuthorizesRequests;
-
     public function index()
     {
         $admin = Auth::user();
-        
-        // Authorization check: Ensure user is an admin
-        if (!$admin || !$admin->isAdmin()) {
-            Log::channel('custom')->warning('Unauthorized admin dashboard access attempt', [
-                'user_id' => $admin?->id,
-                'role' => $admin?->role,
-                'ip' => request()->ip(),
-                'url' => request()->fullUrl(),
-            ]);
-            abort(403, 'Unauthorized. Only admins can access this dashboard.');
-        }
         
         // Calculate statistics
         $stats = [

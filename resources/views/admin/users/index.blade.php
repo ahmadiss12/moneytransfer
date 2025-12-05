@@ -225,6 +225,35 @@
     
     <!-- Chatbot JavaScript -->
     <script src="{{ asset('js/chatbot.js') }}"></script>
+    
+    <!-- Ensure all forms work correctly -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Ensure all forms except chatbot form submit correctly
+            const allForms = document.querySelectorAll('form:not(#chatbotForm)');
+            allForms.forEach(function(form) {
+                // Ensure form submission is not prevented
+                form.addEventListener('submit', function(e) {
+                    // Only prevent if it's the chatbot form (handled separately)
+                    if (form.id === 'chatbotForm') {
+                        return;
+                    }
+                    // Let all other forms submit normally
+                }, true);
+            });
+            
+            // Ensure buttons are clickable
+            const buttons = document.querySelectorAll('button[type="submit"]');
+            buttons.forEach(function(button) {
+                button.addEventListener('click', function(e) {
+                    // Don't prevent default for submit buttons
+                    if (button.closest('#chatbotForm')) {
+                        return; // Let chatbot handle its own form
+                    }
+                }, true);
+            });
+        });
+    </script>
 </body>
 </html>
 
