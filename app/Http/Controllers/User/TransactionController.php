@@ -20,9 +20,14 @@ class TransactionController extends Controller
     {
         $user = Auth::user();
 
-        $query = $this->baseQuery($user->id, $request);
-
-        $transactions = $query->with(['sender', 'receiver'])->orderByDesc('created_at')->get();
+        // Simple query: transfers where user is sender OR receiver
+        // Use distinct() to ensure only one row per transfer
+        $transactions = $this->baseQuery($user->id, $request)
+            ->select('transfers.*')
+            ->distinct()
+            ->with(['sender', 'receiver'])
+            ->orderByDesc('transfers.created_at')
+            ->get();
 
         // For wallet-to-wallet transfers, filter to get only the record with correct balance_after
         // Two records are created (one for sender with sender's balance_after, one for receiver with receiver's balance_after)
@@ -114,6 +119,8 @@ class TransactionController extends Controller
         $user = Auth::user();
 
         $transactions = $this->baseQuery($user->id, $request)
+            ->select('transfers.*')
+            ->distinct()
             ->with(['sender', 'receiver'])
             ->orderByDesc('created_at')
             ->get();
@@ -174,6 +181,8 @@ class TransactionController extends Controller
 
     private function baseQuery(int $userId, Request $request)
     {
+        // Query transfers where user is sender OR receiver
+        // No need for distinct here as we'll use groupBy in the main query
         $query = Transfer::where(function ($q) use ($userId) {
             $q->where('sender_id', $userId)->orWhere('receiver_id', $userId);
         });

@@ -751,6 +751,24 @@ class AgentTransactionController extends Controller
                 $receiver = User::find($transfer->receiver_id);
                 if ($receiver) {
                     $receiver->addBalance($transfer->receive_amount, $transferCurrency);
+                    
+                    // Send notification to receiver that money has been received
+                    try {
+                        $senderName = $transfer->sender_name ?? optional($transfer->sender)->name ?? 'Sender';
+                        $receiver->notify(new \App\Notifications\MoneyReceivedNotification(
+                            $transfer->receive_amount,
+                            $transferCurrency,
+                            $transfer->id,
+                            $senderName
+                        ));
+                    } catch (\Exception $e) {
+                        // Log but don't fail the transaction
+                        \Log::warning('Failed to send money received notification', [
+                            'error' => $e->getMessage(),
+                            'transfer_id' => $transfer->id,
+                            'receiver_id' => $receiver->id
+                        ]);
+                    }
                 }
             } else {
                 // Receiver doesn't have account - handle balance for cash payout

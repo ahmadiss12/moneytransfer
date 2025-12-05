@@ -114,9 +114,9 @@ class UserTransferController extends Controller
                 $receiverBalanceAfter = $request->currency === 'LBP' ? $receiver->balance_lbp : $receiver->balance;
                 Log::info('Step 7.5: Receiver balance after addition', ['balance_after' => $receiverBalanceAfter]);
 
-                // Create sender transfer record (legacy + new fields)
-                Log::info('Step 8: Creating sender transfer record');
-                $senderTransfer = Transfer::create([
+                // Create ONE transfer record (not two!) - this represents the single transaction
+                Log::info('Step 8: Creating transfer record');
+                $transfer = Transfer::create([
                     'sender_id' => $user->id,
                     'receiver_id' => $receiver->id,
                     'sender_phone' => $user->phone,
@@ -139,37 +139,26 @@ class UserTransferController extends Controller
                     'status' => 'completed',
                     'completed_at' => now(),
                 ]);
-                Log::info('Step 8 OK: Sender transfer record created', ['transfer_id' => $senderTransfer->id]);
-
-                // Create receiver transfer record with receiver's balance_after
-                Log::info('Step 8.5: Creating receiver transfer record');
-                $receiverTransfer = Transfer::create([
-                    'sender_id' => $user->id,
-                    'receiver_id' => $receiver->id,
-                    'sender_phone' => $user->phone,
-                    'receiver_phone' => $receiver->phone,
-                    'sender_name' => $user->name ?? trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')),
-                    'receiver_name' => $receiver->name ?? trim(($receiver->first_name ?? '') . ' ' . ($receiver->last_name ?? '')),
-                    'source_currency' => $request->currency,
-                    'destination_currency' => $request->currency,
-                    'send_amount' => $request->amount,
-                    'receive_amount' => $request->amount,
-                    'exchange_rate' => 1,
-                    'fee_amount' => 0,
-                    'fee_percentage' => 0,
-                    'type' => 'wallet_to_wallet',
-                    'currency' => $request->currency,
-                    'amount' => $request->amount,
-                    'note' => $request->note,
-                    'balance_after' => $request->currency === 'USD' ? $receiverBalanceAfter : null,
-                    'balance_lbp_after' => $request->currency === 'LBP' ? $receiverBalanceAfter : null,
-                    'status' => 'completed',
-                    'completed_at' => now(),
-                ]);
-                Log::info('Step 8.5 OK: Receiver transfer record created', ['transfer_id' => $receiverTransfer->id]);
+                Log::info('Step 8 OK: Transfer record created', ['transfer_id' => $transfer->id]);
                 
-                // Use sender transfer for response
-                $transfer = $senderTransfer;
+                // Send notification to receiver that money has been received
+                try {
+                    $senderName = $user->name ?? trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) ?: 'Sender';
+                    $receiver->notify(new \App\Notifications\MoneyReceivedNotification(
+                        $request->amount,
+                        $request->currency,
+                        $transfer->id,
+                        $senderName
+                    ));
+                    Log::info('Step 8.5 OK: Money received notification sent to receiver');
+                } catch (\Exception $e) {
+                    // Log but don't fail the transaction
+                    Log::warning('Step 8.5 WARNING: Failed to send money received notification', [
+                        'error' => $e->getMessage(),
+                        'transfer_id' => $transfer->id,
+                        'receiver_id' => $receiver->id
+                    ]);
+                }
 
                 DB::commit();
                 Log::info('Step 9: Transaction committed successfully');
@@ -180,8 +169,30 @@ class UserTransferController extends Controller
                     $receiverName = trim(($receiver->first_name ?? '') . ' ' . ($receiver->last_name ?? '')) ?: ($receiver->name ?? 'User');
                     $senderName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) ?: ($user->name ?? 'User');
                     
-                    event(new MoneySent($user->id, $receiver->id, $request->amount, $request->currency, $receiverName));
-                    event(new MoneyReceived($receiver->id, $user->id, $request->amount, $request->currency, $senderName));
+                    // Refresh users to get latest balance
+                    $user->refresh();
+                    $receiver->refresh();
+                    
+                    event(new MoneySent(
+                        $user->id, 
+                        $receiver->id, 
+                        $request->amount, 
+                        $request->currency, 
+                        $receiverName,
+                        $transfer->fresh(),
+                        $user->balance,
+                        $user->balance_lbp
+                    ));
+                    event(new MoneyReceived(
+                        $receiver->id, 
+                        $user->id, 
+                        $request->amount, 
+                        $request->currency, 
+                        $senderName,
+                        $transfer->fresh(),
+                        $receiver->balance,
+                        $receiver->balance_lbp
+                    ));
                     Log::info('Step 10 OK: Events fired');
                 } catch (\Exception $e) {
                     // Log event error but don't fail the transfer
@@ -352,7 +363,20 @@ class UserTransferController extends Controller
                 try {
                     Log::info('Step 11: Firing events');
                     $receiverName = trim($receiverFirstName . ' ' . $receiverLastName) ?: 'Cash Out';
-                    event(new MoneySent($user->id, null, $request->amount, $request->currency, $receiverName));
+                    
+                    // Refresh user to get latest balance
+                    $user->refresh();
+                    
+                    event(new MoneySent(
+                        $user->id, 
+                        null, 
+                        $request->amount, 
+                        $request->currency, 
+                        $receiverName,
+                        $transfer->fresh(),
+                        $user->balance,
+                        $user->balance_lbp
+                    ));
                     Log::info('Step 11 OK: Events fired');
                 } catch (\Exception $e) {
                     // Log event error but don't fail the transfer

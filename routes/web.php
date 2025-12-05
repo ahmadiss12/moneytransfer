@@ -121,6 +121,33 @@ Route::middleware('auth')->group(function () {
     Route::get('/api/encrypt-id/{id}', [\App\Http\Controllers\Api\EncryptIdController::class, 'encrypt'])
         ->middleware('auth')
         ->name('api.encrypt-id');
+    
+    // Notification routes
+    Route::post('/notifications/{id}/read', function ($id) {
+        $notification = Auth::user()->notifications()->findOrFail($id);
+        $notification->markAsRead();
+        
+        // Return encrypted transfer ID if available
+        $transferId = $notification->data['transfer_id'] ?? null;
+        $encryptedId = null;
+        if ($transferId) {
+            try {
+                $encryptedId = encryptId($transferId);
+            } catch (\Exception $e) {
+                // Ignore encryption errors
+            }
+        }
+        
+        return response()->json([
+            'success' => true,
+            'encrypted_id' => $encryptedId
+        ]);
+    })->name('notifications.read');
+    
+    Route::post('/notifications/mark-all-read', function () {
+        Auth::user()->unreadNotifications->markAsRead();
+        return response()->json(['success' => true]);
+    })->name('notifications.mark-all-read');
 });
 
 // Support/Contact routes - accessible by everyone

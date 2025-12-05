@@ -30,6 +30,7 @@ class DashboardController extends Controller
         $userId = $user->id;
 
         // Total Sent (USD) - wallet_to_wallet OR cash_out, status: completed, received, or pending
+        // Use sum() directly on query - no get() to avoid duplicates
         $totalSentUsd = Transfer::where('sender_id', $userId)
             ->whereIn('type', ['wallet_to_wallet', 'cash_out'])
             ->where(function($query) {
@@ -40,10 +41,8 @@ class DashboardController extends Controller
                       });
             })
             ->whereIn('status', ['completed', 'received', 'pending'])
-            ->get()
-            ->sum(function($transfer) {
-                return (float) ($transfer->amount ?? $transfer->send_amount ?? 0);
-            });
+            ->selectRaw('COALESCE(SUM(COALESCE(amount, send_amount, 0)), 0) as total')
+            ->value('total') ?? 0;
 
         // Total Sent (LBP)
         $totalSentLbp = Transfer::where('sender_id', $userId)
@@ -56,10 +55,8 @@ class DashboardController extends Controller
                       });
             })
             ->whereIn('status', ['completed', 'received', 'pending'])
-            ->get()
-            ->sum(function($transfer) {
-                return (float) ($transfer->amount ?? $transfer->send_amount ?? 0);
-            });
+            ->selectRaw('COALESCE(SUM(COALESCE(amount, send_amount, 0)), 0) as total')
+            ->value('total') ?? 0;
 
         // Total Received (USD) - wallet_to_wallet only, status: completed or received
         $totalReceivedUsd = Transfer::where('receiver_id', $userId)
@@ -72,10 +69,8 @@ class DashboardController extends Controller
                       });
             })
             ->whereIn('status', ['completed', 'received'])
-            ->get()
-            ->sum(function($transfer) {
-                return (float) ($transfer->amount ?? $transfer->receive_amount ?? 0);
-            });
+            ->selectRaw('COALESCE(SUM(COALESCE(amount, receive_amount, 0)), 0) as total')
+            ->value('total') ?? 0;
 
         // Total Received (LBP)
         $totalReceivedLbp = Transfer::where('receiver_id', $userId)
@@ -88,10 +83,8 @@ class DashboardController extends Controller
                       });
             })
             ->whereIn('status', ['completed', 'received'])
-            ->get()
-            ->sum(function($transfer) {
-                return (float) ($transfer->amount ?? $transfer->receive_amount ?? 0);
-            });
+            ->selectRaw('COALESCE(SUM(COALESCE(amount, receive_amount, 0)), 0) as total')
+            ->value('total') ?? 0;
 
         // Pending (USD) - only sender's pending transfers
         $pendingUsdTotal = Transfer::where('sender_id', $userId)
@@ -103,10 +96,8 @@ class DashboardController extends Controller
                             ->where('source_currency', 'USD');
                       });
             })
-            ->get()
-            ->sum(function($transfer) {
-                return (float) ($transfer->amount ?? $transfer->send_amount ?? 0);
-            });
+            ->selectRaw('COALESCE(SUM(COALESCE(amount, send_amount, 0)), 0) as total')
+            ->value('total') ?? 0;
 
         // Pending (LBP)
         $pendingLbpTotal = Transfer::where('sender_id', $userId)
@@ -118,10 +109,8 @@ class DashboardController extends Controller
                             ->where('source_currency', 'LBP');
                       });
             })
-            ->get()
-            ->sum(function($transfer) {
-                return (float) ($transfer->amount ?? $transfer->send_amount ?? 0);
-            });
+            ->selectRaw('COALESCE(SUM(COALESCE(amount, send_amount, 0)), 0) as total')
+            ->value('total') ?? 0;
 
         // Beneficiaries count
         $beneficiariesCount = $user->beneficiaries()->count();
@@ -140,6 +129,8 @@ class DashboardController extends Controller
                 $query->where('sender_id', $userId)
                       ->orWhere('receiver_id', $userId);
             })
+            ->select('transfers.*')
+            ->distinct()
             ->with(['sender', 'receiver', 'beneficiary'])
             ->latest()
             ->take(5)

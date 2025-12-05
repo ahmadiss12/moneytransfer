@@ -167,6 +167,278 @@
 </style>
 @endpush
 
+@push('scripts')
+<script src="https://js.pusher.com/8.2.0/pusher.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/laravel-echo@1.16.1/dist/echo.iife.min.js"></script>
+<script>
+    // Initialize Laravel Echo for real-time updates
+    window.Pusher = Pusher;
+    
+    window.Echo = new Echo({
+        broadcaster: 'reverb',
+        key: '{{ env('REVERB_APP_KEY') }}',
+        wsHost: '{{ str_replace('"', '', env('REVERB_HOST', 'localhost')) }}',
+        wsPort: {{ env('REVERB_PORT', 8080) }},
+        wssPort: {{ env('REVERB_PORT', 8080) }},
+        forceTLS: false,
+        enabledTransports: ['ws', 'wss'],
+        authEndpoint: '/broadcasting/auth',
+        auth: {
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            }
+        }
+    });
+
+    const userId = {{ Auth::id() }};
+    const currentBalance = {{ Auth::user()->balance ?? 0 }};
+    const currentBalanceLbp = {{ Auth::user()->balance_lbp ?? 0 }};
+
+    // Function to update balance display
+    function updateBalance(newBalance, newBalanceLbp) {
+        // Update balance in dashboard if on dashboard page
+        const balanceAmount = document.getElementById('balanceAmount');
+        if (balanceAmount) {
+            const activeCurrency = document.getElementById('usdPill')?.classList.contains('active') ? 'USD' : 'LBP';
+            if (activeCurrency === 'USD') {
+                balanceAmount.textContent = '$' + parseFloat(newBalance).toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            } else {
+                balanceAmount.textContent = parseFloat(newBalanceLbp).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 0
+                }) + ' LBP';
+            }
+        }
+
+        // Update balance in transaction rows
+        document.querySelectorAll('.transaction-balance').forEach(balanceEl => {
+            // This will be updated when new transactions are added
+        });
+    }
+
+    // Function to add new transaction to list
+    function addTransactionToList(transaction) {
+        const transactionsList = document.querySelector('.transactions-list');
+        if (!transactionsList) return;
+
+        // Check if transaction already exists - use more robust check
+        const existingLink = transactionsList.querySelector(`a[data-transaction-id="${transaction.id}"]`);
+        if (existingLink) {
+            console.log('Transaction already exists, skipping duplicate:', transaction.id);
+            return; // Already exists, don't add duplicate
+        }
+
+        // Verify user is part of this transaction (sender or receiver)
+        const userId = {{ Auth::id() }};
+        if (transaction.sender_id !== userId && transaction.receiver_id !== userId) {
+            console.log('User is not part of this transaction, skipping');
+            return; // User is not sender or receiver, don't add
+        }
+
+        const userId = {{ Auth::id() }};
+        const isSender = transaction.sender_id === userId;
+        const currency = transaction.currency || transaction.source_currency || 'USD';
+        const amount = transaction.amount || transaction.send_amount || 0;
+        const fees = transaction.fee_amount || 0;
+        const totalAmount = parseFloat(amount) + parseFloat(fees);
+        const phone = isSender 
+            ? (transaction.receiver_phone || transaction.receiver?.phone || 'N/A')
+            : (transaction.sender_phone || transaction.sender?.phone || 'N/A');
+        const balanceAfter = currency === 'LBP' 
+            ? transaction.balance_lbp_after 
+            : transaction.balance_after;
+        const amountSign = isSender ? '-' : '+';
+        const amountClass = isSender ? 'sent' : 'received';
+        const typeLabel = transaction.type === 'wallet_to_wallet' ? 'Wallet to Wallet' 
+            : transaction.type === 'cash_out' ? 'Cash Out' 
+            : 'Transfer';
+
+        const formattedAmount = currency === 'LBP'
+            ? number_format(totalAmount, 0) + ' LBP'
+            : '$' + number_format(totalAmount, 2);
+
+        const formattedBalance = balanceAfter !== null
+            ? (currency === 'LBP'
+                ? number_format(balanceAfter, 0) + ' LBP'
+                : '$' + number_format(balanceAfter, 2))
+            : '';
+
+        const transactionHtml = `
+            <a href="/transactions/${transaction.encrypted_id || transaction.id}" 
+               class="transaction-row" 
+               data-transaction-id="${transaction.id}"
+               style="animation: slideIn 0.3s ease-out;">
+                <div class="transaction-left">
+                    <div class="transaction-type">${typeLabel}</div>
+                    <div class="transaction-phone">${phone}</div>
+                </div>
+                <div class="transaction-right">
+                    <div class="transaction-amount ${amountClass}">
+                        ${amountSign} ${formattedAmount}
+                    </div>
+                    ${formattedBalance ? `<div class="transaction-balance">Balance: ${formattedBalance}</div>` : ''}
+                </div>
+            </a>
+        `;
+
+        // Insert at the top of the list
+        transactionsList.insertAdjacentHTML('afterbegin', transactionHtml);
+
+        // Update balance
+        if (transaction.balance !== undefined) {
+            updateBalance(transaction.balance, transaction.balance_lbp);
+        }
+    }
+
+    function number_format(number, decimals) {
+        const num = parseFloat(number) || 0;
+        return num.toLocaleString('en-US', {
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals
+        });
+    }
+
+    // Function to show prominent notification toast
+    function showProminentNotification(title, message, type = 'success') {
+        // Create notification toast element
+        const toast = document.createElement('div');
+        toast.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: ${type === 'success' ? 'linear-gradient(135deg, #10B981, #059669)' : '#EF4444'};
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            z-index: 10000;
+            min-width: 300px;
+            max-width: 400px;
+            animation: slideInRight 0.3s ease-out;
+            cursor: pointer;
+        `;
+        
+        toast.innerHTML = `
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <div style="flex-shrink: 0; width: 40px; height: 40px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div style="flex: 1;">
+                    <p style="margin: 0; font-size: 1rem; font-weight: 700; color: white;">${title}</p>
+                    <p style="margin: 0.25rem 0 0 0; font-size: 0.875rem; color: rgba(255,255,255,0.9);">${message}</p>
+                </div>
+                <button onclick="this.parentElement.parentElement.remove()" style="background: none; border: none; color: white; cursor: pointer; padding: 0.25rem; opacity: 0.8; transition: opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.8'">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+        `;
+        
+        // Add animation CSS if not already added
+        if (!document.getElementById('toast-animations')) {
+            const style = document.createElement('style');
+            style.id = 'toast-animations';
+            style.textContent = `
+                @keyframes slideInRight {
+                    from {
+                        transform: translateX(100%);
+                        opacity: 0;
+                    }
+                    to {
+                        transform: translateX(0);
+                        opacity: 1;
+                    }
+                }
+                @keyframes slideOutRight {
+                    from {
+                        transform: translateX(0);
+                        opacity: 1;
+                    }
+                    to {
+                        transform: translateX(100%);
+                        opacity: 0;
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+        
+        document.body.appendChild(toast);
+        
+        // Auto-remove after 5 seconds
+        setTimeout(() => {
+            toast.style.animation = 'slideOutRight 0.3s ease-out';
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.remove();
+                }
+            }, 300);
+        }, 5000);
+        
+        // Click to dismiss
+        toast.addEventListener('click', () => {
+            toast.style.animation = 'slideOutRight 0.3s ease-out';
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.remove();
+                }
+            }, 300);
+        });
+    }
+
+    // Listen for real-time transfer events
+    if (window.Echo && userId) {
+        window.Echo.private('user.' + userId)
+            .listen('.MoneySent', (e) => {
+                console.log('MoneySent event received:', e);
+                // Only add transaction if user is the sender
+                if (e.transfer && e.transfer.sender_id === userId) {
+                    addTransactionToList(e.transfer);
+                    if (e.balance !== undefined) {
+                        updateBalance(e.balance, e.balance_lbp);
+                    }
+                }
+            })
+            .listen('.MoneyReceived', (e) => {
+                console.log('MoneyReceived event received:', e);
+                
+                // Only process if user is the receiver
+                if (e.transfer && e.transfer.receiver_id === userId) {
+                    // Show prominent notification for received money
+                    showProminentNotification('Money Received!', e.message || e.title, 'success');
+                    
+                    addTransactionToList(e.transfer);
+                    if (e.balance !== undefined) {
+                        updateBalance(e.balance, e.balance_lbp);
+                    }
+                }
+            });
+    }
+
+    // Add CSS animation for new transactions
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    `;
+    document.head.appendChild(style);
+</script>
+@endpush
+
 @section('content')
     <div class="filters-card">
         <form method="GET" action="{{ route('transactions.index') }}">
@@ -234,7 +506,7 @@
                             default => 'Transfer',
                         };
                     @endphp
-                    <a href="{{ route('transactions.show', encryptId($transaction->id)) }}" class="transaction-row">
+                    <a href="{{ route('transactions.show', encryptId($transaction->id)) }}" class="transaction-row" data-transaction-id="{{ $transaction->id }}">
                         <div class="transaction-left">
                             <div class="transaction-type">{{ $typeLabel }}</div>
                             <div class="transaction-phone">{{ $phone }}</div>

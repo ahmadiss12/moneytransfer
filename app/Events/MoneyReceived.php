@@ -19,17 +19,23 @@ class MoneyReceived implements ShouldBroadcastNow
     public $amount;
     public $currency;
     public $senderName;
+    public $transfer;
+    public $balance;
+    public $balanceLbp;
 
     /**
      * Create a new event instance.
      */
-    public function __construct($userId, $senderId, $amount, $currency, $senderName)
+    public function __construct($userId, $senderId, $amount, $currency, $senderName, $transfer = null, $balance = null, $balanceLbp = null)
     {
         $this->userId = $userId;
         $this->senderId = $senderId;
         $this->amount = $amount;
         $this->currency = $currency;
         $this->senderName = $senderName;
+        $this->transfer = $transfer;
+        $this->balance = $balance;
+        $this->balanceLbp = $balanceLbp;
     }
 
     /**
@@ -57,12 +63,41 @@ class MoneyReceived implements ShouldBroadcastNow
      */
     public function broadcastWith(): array
     {
-        return [
+        $data = [
             'title' => 'Money Received',
             'message' => "You received " . number_format($this->amount, 2) . " {$this->currency} from {$this->senderName}",
             'amount' => $this->amount,
             'currency' => $this->currency,
             'time' => now()->toDateTimeString(),
         ];
+
+        if ($this->transfer) {
+            $data['transfer'] = [
+                'id' => $this->transfer->id,
+                'encrypted_id' => encryptId($this->transfer->id),
+                'sender_id' => $this->transfer->sender_id,
+                'receiver_id' => $this->transfer->receiver_id,
+                'type' => $this->transfer->type,
+                'amount' => $this->transfer->amount ?? $this->transfer->receive_amount,
+                'receive_amount' => $this->transfer->receive_amount,
+                'fee_amount' => $this->transfer->fee_amount ?? 0,
+                'currency' => $this->transfer->currency ?? $this->transfer->destination_currency,
+                'destination_currency' => $this->transfer->destination_currency,
+                'balance_after' => $this->transfer->balance_after,
+                'balance_lbp_after' => $this->transfer->balance_lbp_after,
+                'receiver_phone' => $this->transfer->receiver_phone,
+                'sender_phone' => $this->transfer->sender_phone,
+                'created_at' => $this->transfer->created_at?->toDateTimeString(),
+            ];
+        }
+
+        if ($this->balance !== null) {
+            $data['balance'] = $this->balance;
+        }
+        if ($this->balanceLbp !== null) {
+            $data['balance_lbp'] = $this->balanceLbp;
+        }
+
+        return $data;
     }
 }

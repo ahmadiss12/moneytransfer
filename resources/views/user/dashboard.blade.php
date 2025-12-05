@@ -103,14 +103,46 @@
                             <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
                             </svg>
-                            <span class="notification-badge" id="notificationBadge" style="display: none; position: absolute; top: -8px; right: -8px; background: #ef4444; color: white; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600;">0</span>
+                            @php
+                                $unreadNotifications = Auth::check() ? Auth::user()->unreadNotifications : collect();
+                                $moneyReceivedNotifications = $unreadNotifications->filter(function($notification) {
+                                    return isset($notification->data['type']) && $notification->data['type'] === 'money_received';
+                                });
+                                $unreadCount = $moneyReceivedNotifications->count();
+                            @endphp
+                            <span class="notification-badge" id="notificationBadge" style="position: absolute; top: -8px; right: -8px; background: #ef4444; color: white; border-radius: 50%; width: 20px; height: 20px; display: {{ $unreadCount > 0 ? 'flex' : 'none' }}; align-items: center; justify-content: center; font-size: 12px; font-weight: 600;">
+                                {{ $unreadCount }}
+                            </span>
                         </button>
                         <div class="notification-dropdown" id="notificationDropdown" style="display: none; position: absolute; top: 100%; right: 0; margin-top: 8px; background: white; border: 1px solid #E5E7EB; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); min-width: 320px; max-width: 400px; max-height: 500px; overflow-y: auto; z-index: 1000;">
                             <div style="padding: 1rem; border-bottom: 1px solid #E5E7EB;">
                                 <h3 style="margin: 0; font-size: 1rem; font-weight: 600; color: #111827;">Notifications</h3>
                             </div>
                             <div id="notificationList" style="padding: 0.5rem;">
-                                <!-- Notifications will be added here dynamically -->
+                                <!-- Database Notifications -->
+                                @if($moneyReceivedNotifications->count() > 0)
+                                    @foreach($moneyReceivedNotifications->take(10) as $notification)
+                                            <div class="notification-item" style="padding: 0.75rem; border-bottom: 1px solid #F3F4F6; cursor: pointer; transition: background-color 0.2s;" 
+                                                 onmouseover="this.style.backgroundColor='#F9FAFB'" 
+                                                 onmouseout="this.style.backgroundColor='transparent'"
+                                                 onclick="markNotificationAsRead({{ $notification->id }}, '{{ $notification->data['transfer_id'] ?? '' }}')"
+                                                 data-notification-id="{{ $notification->id }}">
+                                                <div style="display: flex; align-items: start; gap: 0.75rem;">
+                                                    <div style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; background: #3B82F620; display: flex; align-items: center; justify-content: center;">
+                                                        <svg width="20" height="20" fill="none" stroke="#3B82F6" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                                        </svg>
+                                                    </div>
+                                                    <div style="flex: 1; min-width: 0;">
+                                                        <p style="margin: 0; font-size: 0.875rem; font-weight: 600; color: #111827;">Money Received</p>
+                                                        <p style="margin: 0.25rem 0 0 0; font-size: 0.8125rem; color: #6B7280; line-height: 1.4;">{{ $notification->data['message'] ?? 'You received money.' }}</p>
+                                                        <p style="margin: 0.25rem 0 0 0; font-size: 0.75rem; color: #9CA3AF;">{{ $notification->created_at->diffForHumans() }}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                    @endforeach
+                                @endif
+                                <!-- Real-time notifications will be added here dynamically -->
                             </div>
                             <div style="padding: 0.75rem; border-top: 1px solid #E5E7EB; text-align: center;">
                                 <a href="{{ route('transactions.index') }}" style="color: #10B981; text-decoration: none; font-size: 0.875rem; font-weight: 500;">View All Transactions</a>
@@ -1439,8 +1471,10 @@
 
     <script>
         // Balance Box JavaScript
-        const usdBalance = {{ $balance ?? 0 }};
-        const lbpBalance = {{ $balance_lbp ?? 0 }};
+        window.usdBalance = {{ $balance ?? 0 }};
+        window.lbpBalance = {{ $balance_lbp ?? 0 }};
+        const usdBalance = window.usdBalance;
+        const lbpBalance = window.lbpBalance;
 
         let showBalance = true;
         let activeCurrency = 'USD';
@@ -1646,11 +1680,60 @@
         });
 
         // Notification state
-        let notificationCount = 0;
+        let notificationCount = {{ $unreadCount }};
         const notificationBadge = document.getElementById('notificationBadge');
         const notificationBtn = document.getElementById('notificationBtn');
         const notificationDropdown = document.getElementById('notificationDropdown');
         const notificationList = document.getElementById('notificationList');
+        
+        // Update badge on page load
+        updateNotificationBadge(notificationCount);
+        
+        // Function to mark notification as read
+        function markNotificationAsRead(notificationId, transferId) {
+            // Mark as read via AJAX
+            fetch(`/notifications/${notificationId}/read`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Remove notification from UI
+                const notificationElement = document.querySelector(`[data-notification-id="${notificationId}"]`);
+                if (notificationElement) {
+                    notificationElement.remove();
+                }
+                
+                // Update badge count
+                notificationCount = Math.max(0, notificationCount - 1);
+                updateNotificationBadge(notificationCount);
+                
+                // Redirect to transaction if transfer ID provided
+                if (transferId && data.encrypted_id) {
+                    window.location.href = '{{ route("transactions.show", ":id") }}'.replace(':id', data.encrypted_id);
+                } else if (transferId) {
+                    // Try to get encrypted ID
+                    fetch(`/api/encrypt-id/${transferId}`, {
+                        headers: {
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                        }
+                    })
+                    .then(res => res.json())
+                    .then(encryptData => {
+                        if (encryptData.encrypted_id) {
+                            window.location.href = '{{ route("transactions.show", ":id") }}'.replace(':id', encryptData.encrypted_id);
+                        }
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error marking notification as read:', error);
+            });
+        }
 
         // Function to update notification badge
         function updateNotificationBadge(count) {
@@ -1688,6 +1771,97 @@
             }
         }
 
+        // Function to show prominent notification toast
+        function showProminentNotification(title, message, type = 'success') {
+            // Create notification toast element
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: ${type === 'success' ? 'linear-gradient(135deg, #10B981, #059669)' : '#EF4444'};
+                color: white;
+                padding: 1rem 1.5rem;
+                border-radius: 12px;
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+                z-index: 10000;
+                min-width: 300px;
+                max-width: 400px;
+                animation: slideInRight 0.3s ease-out;
+                cursor: pointer;
+            `;
+            
+            toast.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <div style="flex-shrink: 0; width: 40px; height: 40px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <div style="flex: 1;">
+                        <p style="margin: 0; font-size: 1rem; font-weight: 700; color: white;">${title}</p>
+                        <p style="margin: 0.25rem 0 0 0; font-size: 0.875rem; color: rgba(255,255,255,0.9);">${message}</p>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" style="background: none; border: none; color: white; cursor: pointer; padding: 0.25rem; opacity: 0.8; transition: opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.8'">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            `;
+            
+            // Add animation CSS if not already added
+            if (!document.getElementById('toast-animations')) {
+                const style = document.createElement('style');
+                style.id = 'toast-animations';
+                style.textContent = `
+                    @keyframes slideInRight {
+                        from {
+                            transform: translateX(100%);
+                            opacity: 0;
+                        }
+                        to {
+                            transform: translateX(0);
+                            opacity: 1;
+                        }
+                    }
+                    @keyframes slideOutRight {
+                        from {
+                            transform: translateX(0);
+                            opacity: 1;
+                        }
+                        to {
+                            transform: translateX(100%);
+                            opacity: 0;
+                        }
+                    }
+                `;
+                document.head.appendChild(style);
+            }
+            
+            document.body.appendChild(toast);
+            
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                toast.style.animation = 'slideOutRight 0.3s ease-out';
+                setTimeout(() => {
+                    if (toast.parentElement) {
+                        toast.remove();
+                    }
+                }, 300);
+            }, 5000);
+            
+            // Click to dismiss
+            toast.addEventListener('click', () => {
+                toast.style.animation = 'slideOutRight 0.3s ease-out';
+                setTimeout(() => {
+                    if (toast.parentElement) {
+                        toast.remove();
+                    }
+                }, 300);
+            });
+        }
+
         // Function to add notification to UI
         function addNotificationToUI(title, message, time, transferId = null) {
             // Increment badge count
@@ -1702,24 +1876,36 @@
             notificationItem.onmouseout = function() { this.style.backgroundColor = 'transparent'; };
             
             if (transferId) {
+                notificationItem.style.cursor = 'pointer';
                 notificationItem.onclick = function() {
-                    // Fetch encrypted ID from server
-                    fetch(`/api/encrypt-id/${transferId}`, {
-                        headers: {
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                        }
-                    })
-                    .then(res => res.json())
-                    .then(data => {
-                        if (data.encrypted_id) {
-                            window.location.href = '{{ route("transactions.show", ":id") }}'.replace(':id', data.encrypted_id);
-                        } else {
-                            console.error('Failed to encrypt ID');
-                        }
-                    })
-                    .catch(err => {
-                        console.error('Error encrypting ID:', err);
-                    });
+                    // Use encrypted_id from event if available, otherwise fetch it
+                    const encryptedId = window.transferEncryptedIds && window.transferEncryptedIds[transferId];
+                    if (encryptedId) {
+                        window.location.href = '{{ route("transactions.show", ":id") }}'.replace(':id', encryptedId);
+                    } else {
+                        // Fetch encrypted ID from server
+                        fetch(`/api/encrypt-id/${transferId}`, {
+                            headers: {
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                            }
+                        })
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data.encrypted_id) {
+                                // Cache it
+                                if (!window.transferEncryptedIds) {
+                                    window.transferEncryptedIds = {};
+                                }
+                                window.transferEncryptedIds[transferId] = data.encrypted_id;
+                                window.location.href = '{{ route("transactions.show", ":id") }}'.replace(':id', data.encrypted_id);
+                            } else {
+                                console.error('Failed to encrypt ID');
+                            }
+                        })
+                        .catch(err => {
+                            console.error('Error encrypting ID:', err);
+                        });
+                    }
                 };
             }
 
@@ -1790,14 +1976,73 @@
                 .listen('.MoneySent', (e) => {
                     console.log('MoneySent notification received:', e);
                     addNotificationToUI(e.title, e.message, e.time);
+                    
+                    // Update balance in real-time
+                    if (e.balance !== undefined || e.balance_lbp !== undefined) {
+                        // Update global balance variables
+                        if (e.balance !== undefined) {
+                            window.usdBalance = e.balance;
+                        }
+                        if (e.balance_lbp !== undefined) {
+                            window.lbpBalance = e.balance_lbp;
+                        }
+                        
+                        // Re-render balance display
+                        renderBalance();
+                    }
                 })
                 .listen('.MoneyReceived', (e) => {
                     console.log('MoneyReceived notification received:', e);
-                    addNotificationToUI(e.title, e.message, e.time);
+                    
+                    // Get transfer ID and encrypted ID for notification click
+                    const transferId = e.transfer?.id || null;
+                    const encryptedId = e.transfer?.encrypted_id || null;
+                    
+                    // Cache encrypted ID if available
+                    if (transferId && encryptedId) {
+                        if (!window.transferEncryptedIds) {
+                            window.transferEncryptedIds = {};
+                        }
+                        window.transferEncryptedIds[transferId] = encryptedId;
+                    }
+                    
+                    // Add notification to UI with transfer ID
+                    addNotificationToUI(e.title, e.message, e.time, transferId);
+                    
+                    // Show prominent success notification for received money
+                    showProminentNotification('Money Received!', e.message, 'success');
+                    
+                    // Update balance in real-time
+                    if (e.balance !== undefined || e.balance_lbp !== undefined) {
+                        // Update global balance variables
+                        if (e.balance !== undefined) {
+                            window.usdBalance = e.balance;
+                        }
+                        if (e.balance_lbp !== undefined) {
+                            window.lbpBalance = e.balance_lbp;
+                        }
+                        
+                        // Re-render balance display with animation
+                        renderBalance(true);
+                        
+                        // Update summary stats
+                        renderSummary();
+                    }
                 })
                 .listen('.CashoutStatusUpdated', (e) => {
                     console.log('CashoutStatusUpdated notification received:', e);
                     addNotificationToUI(e.title, e.message, e.time, e.transfer_id);
+                    
+                    // Update balance if provided
+                    if (e.balance !== undefined || e.balance_lbp !== undefined) {
+                        if (e.balance !== undefined) {
+                            window.usdBalance = e.balance;
+                        }
+                        if (e.balance_lbp !== undefined) {
+                            window.lbpBalance = e.balance_lbp;
+                        }
+                        renderBalance();
+                    }
                 });
         }
     </script>
