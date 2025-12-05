@@ -24,8 +24,39 @@ class TransactionController extends Controller
 
         $transactions = $query->with(['sender', 'receiver'])->orderByDesc('created_at')->get();
 
+        // For wallet-to-wallet transfers, filter to get only the record with correct balance_after
+        // Two records are created (one for sender with sender's balance_after, one for receiver with receiver's balance_after)
+        // Both have the same sender_id and receiver_id, so we group them and select the correct one
+        $grouped = $transactions->groupBy(function ($transaction) {
+            if ($transaction->type === 'wallet_to_wallet') {
+                // Group by transaction details (both records share these)
+                // Use a combination that uniquely identifies the transaction pair
+                return sprintf(
+                    'w2w_%s_%s_%s_%d',
+                    $transaction->sender_id,
+                    $transaction->receiver_id,
+                    $transaction->amount ?? $transaction->send_amount,
+                    $transaction->created_at->timestamp
+                );
+            }
+            return 'other_' . $transaction->id;
+        });
+
+        $filteredTransactions = $grouped->map(function ($group) use ($user) {
+            if ($group->count() === 2 && $group->first()->type === 'wallet_to_wallet') {
+                // Two records exist - select based on user's role
+                // Sender record is created first (lower ID), receiver second (higher ID)
+                $sorted = $group->sortBy('id');
+                $isSender = $group->first()->sender_id === $user->id;
+                // Return first record (sender's) if user is sender, second (receiver's) if user is receiver
+                return $isSender ? $sorted->first() : $sorted->last();
+            }
+            // For single records or non-wallet-to-wallet, return the first (and only) record
+            return $group->first();
+        })->values();
+
         return view('user.transactions.index', [
-            'transactions' => $transactions,
+            'transactions' => $filteredTransactions,
             'range' => $request->get('range'),
             'from' => $request->get('from'),
             'to' => $request->get('to'),

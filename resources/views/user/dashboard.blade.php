@@ -121,17 +121,6 @@
                         <div class="user-avatar">
                             {{ Auth::check() && Auth::user()->name ? strtoupper(substr(Auth::user()->name, 0, 1)) : 'U' }}
                         </div>
-
-                <div class="flex items-center gap-3">
-                    <button class="relative p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
-                        </svg>
-                        <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
-                    </button>
-                    <div class="w-9 h-9 bg-blue-600 rounded-full flex items-center justify-center text-white font-semibold text-sm">
-                        {{ Auth::check() && Auth::user()->name ? strtoupper(substr(Auth::user()->name, 0, 1)) : 'U' }}
-
                     </div>
                 </div>
             </header>
@@ -212,15 +201,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
                         </svg>
                     </div>
-
                     <div class="stat-content">
                         <p class="stat-label">Total Sent</p>
                         <p class="stat-value" id="summary-sent">0</p>
-
-                    <div class="flex-1 min-w-0">
-                        <p class="text-sm text-gray-600 mb-1">Total Sent</p>
-                        <p class="text-2xl font-bold text-gray-900">{{ $stats['total_sent'] }}</p>
-
                     </div>
                 </div>
 
@@ -230,15 +213,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path>
                         </svg>
                     </div>
-
                     <div class="stat-content">
                         <p class="stat-label">Total Received</p>
                         <p class="stat-value" id="summary-received">0</p>
-
-                    <div class="flex-1 min-w-0">
-                        <p class="text-sm text-gray-600 mb-1">Total Received</p>
-                        <p class="text-2xl font-bold text-gray-900">{{ $stats['total_received'] }}</p>
-
                     </div>
                 </div>
 
@@ -248,15 +225,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
                     </div>
-
                     <div class="stat-content">
                         <p class="stat-label">Pending</p>
                         <p class="stat-value" id="summary-pending">0</p>
-
-                    <div class="flex-1 min-w-0">
-                        <p class="text-sm text-gray-600 mb-1">Pending</p>
-                        <p class="text-2xl font-bold text-gray-900">{{ $stats['pending_transfers'] }}</p>
-
                     </div>
                 </div>
 
@@ -266,23 +237,17 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
                         </svg>
                     </div>
-
                     <div class="stat-content">
                         <p class="stat-label">Beneficiaries</p>
                         <p class="stat-value" id="summary-beneficiaries">{{ $beneficiaries_count ?? 0 }}</p>
-
-                    <div class="flex-1 min-w-0">
-                        <p class="text-sm text-gray-600 mb-1">Beneficiaries</p>
-                        <p class="text-2xl font-bold text-gray-900">{{ $stats['total_beneficiaries'] }}</p>
-
                     </div>
                 </div>
             </div>
 
             <!-- Main Content Grid -->
-            <div class="content-grid">
+            <div class="content-grid grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- Recent Transfers -->
-                <div class="content-card">
+                <div class="content-card lg:col-span-2">
                     <div class="card-header">
                         <h3 class="card-title">Recent Transfers</h3>
                         <a href="#" class="card-link">View All</a>
@@ -369,7 +334,7 @@
                 </div>
 
                 <!-- Quick Actions -->
-                <div class="content-card">
+                <div class="content-card lg:col-span-1">
                     <div class="card-header">
                         <h3 class="card-title">Quick Actions</h3>
                     </div>
@@ -412,7 +377,7 @@
                 </div>
 
                 <!-- Recent Beneficiaries -->
-                <div class="content-card">
+                <div class="content-card lg:col-span-3">
                     <div class="card-header">
                         <h3 class="card-title">Recent Beneficiaries</h3>
                         <a href="{{ route('beneficiaries.index') }}" class="card-link">View All</a>
@@ -1432,6 +1397,43 @@
             margin-top: 0.35rem;
             font-size: 0.8rem;
             color: #6b7280;
+        }
+
+        /* Fix overlapping elements - ensure Quick Actions is clickable */
+        .content-card,
+        .card-content,
+        .quick-actions,
+        .action-btn {
+            position: relative !important;
+            z-index: 20 !important;
+        }
+
+        .transfers-list,
+        .transfer-item {
+            position: relative !important;
+            z-index: 1 !important;
+        }
+
+        /* Ensure content grid works properly */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (min-width: 1024px) {
+            .content-grid {
+                grid-template-columns: 2fr 1fr;
+            }
+            .content-grid .content-card.lg\:col-span-3 {
+                grid-column: 1 / -1;
+            }
+        }
+
+        /* Ensure action buttons are always clickable */
+        .action-btn {
+            pointer-events: auto !important;
+            cursor: pointer !important;
         }
     </style>
 

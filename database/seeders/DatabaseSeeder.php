@@ -37,12 +37,11 @@ class DatabaseSeeder extends Seeder
                 'id_back_path' => 'dummy/path/admin_id_back.jpg',
                 'status' => 'active',
                 'email_verified_at' => now(),
-                'whatsapp_verified' => true, // Admin doesn't need WhatsApp verification
-                'profile_completed' => true, // Admin profile is considered complete
+                'whatsapp_verified' => true,
+                'profile_completed' => true,
             ]
         );
 
-        // Update admin if already exists to ensure WhatsApp verified
         if (!$admin->wasRecentlyCreated) {
             $admin->update([
                 'whatsapp_verified' => true,
@@ -50,7 +49,7 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        // Create or update agent user
+        // Agent User
         $agentUser = User::firstOrCreate(
             ['email' => 'agent@example.com'],
             [
@@ -71,15 +70,14 @@ class DatabaseSeeder extends Seeder
                 'selfie_path' => 'dummy/path/agent_selfie.jpg',
                 'status' => 'active',
                 'email_verified_at' => now(),
-                'whatsapp_verified' => true, // Set WhatsApp verified for seeded agent
-                'profile_completed' => true, // Set profile completed for seeded agent
-                'balance' => 5000.00, // Agent account balance in USD
+                'whatsapp_verified' => true,
+                'profile_completed' => true,
+                'balance' => 5000.00,
                 'balance_lbp' => 0.00,
             ]
         );
 
-        // Update password, role, and balance if user already exists
-        if ($agentUser->wasRecentlyCreated === false) {
+        if (!$agentUser->wasRecentlyCreated) {
             $agentUser->update([
                 'password' => Hash::make('password'),
                 'role' => 'agent',
@@ -90,8 +88,7 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        // Create or update agent profile
-        $agent = Agent::firstOrCreate(
+        Agent::firstOrCreate(
             ['user_id' => $agentUser->id],
             [
                 'user_id' => $agentUser->id,
@@ -108,7 +105,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // Create or update regular user/client
+        // Client User
         $regularUser = User::firstOrCreate(
             ['email' => 'client@example.com'],
             [
@@ -129,15 +126,14 @@ class DatabaseSeeder extends Seeder
                 'selfie_path' => 'dummy/path/client_selfie.jpg',
                 'status' => 'active',
                 'email_verified_at' => now(),
-                'whatsapp_verified' => true, // Set WhatsApp verified for seeded user
-                'profile_completed' => true, // Set profile completed for seeded user
-                'balance' => 2000.00, // Client account balance in USD
+                'whatsapp_verified' => true,
+                'profile_completed' => true,
+                'balance' => 2000.00,
                 'balance_lbp' => 0.00,
             ]
         );
 
-        // Update password, role, and balance if user already exists
-        if ($regularUser->wasRecentlyCreated === false) {
+        if (!$regularUser->wasRecentlyCreated) {
             $regularUser->update([
                 'password' => Hash::make('password'),
                 'role' => 'user',
@@ -148,12 +144,52 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
+        // NEW TEST CLIENT
+        $testUser = User::firstOrCreate(
+            ['email' => 'testuser@example.com'],
+            [
+                'first_name' => 'Test',
+                'last_name' => 'User',
+                'gender' => 'male',
+                'email' => 'testuser@example.com',
+                'password' => Hash::make('password'),
+                'role' => 'user',
+                'phone' => '+9613123459',
+                'dob' => '1995-07-07',
+                'city' => 'Beirut',
+                'country' => 'Lebanon',
+                'id_type' => 'national_id',
+                'id_number' => 'TEST123456',
+                'id_front_path' => 'dummy/path/test_id_front.jpg',
+                'id_back_path' => null,
+                'selfie_path' => 'dummy/path/test_selfie.jpg',
+                'status' => 'active',
+                'email_verified_at' => now(),
+                'whatsapp_verified' => true,
+                'profile_completed' => true,
+                'balance' => 1000.00,
+                'balance_lbp' => 0.00,
+            ]
+        );
+
+        if (!$testUser->wasRecentlyCreated) {
+            $testUser->update([
+                'password' => Hash::make('password'),
+                'role' => 'user',
+                'whatsapp_verified' => true,
+                'profile_completed' => true,
+                'balance' => 1000.00,
+                'balance_lbp' => 0.00,
+            ]);
+        }
+
         // Seed exchange rates
         $this->call(ExchangeRateSeeder::class);
-        
+
         $this->command->info('Users seeded successfully!');
         $this->command->info('Admin User: admin@example.com / password');
         $this->command->info('Agent User: agent@example.com / password');
         $this->command->info('Client User: client@example.com / password');
+        $this->command->info('Test User: testuser@example.com / password');
     }
 }
