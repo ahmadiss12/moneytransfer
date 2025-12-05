@@ -123,9 +123,11 @@ class GithubController extends Controller
             // Force session regeneration
             request()->session()->regenerate(true);
 
-            // Redirect to application form to complete profile
-            return redirect()->route('application.form')
-                ->with('success', 'Welcome! Please complete your profile to continue.');
+            // Update last login
+            $user->update(['last_login_at' => now()]);
+
+            // Redirect based on logic (same as Google - go to dashboard)
+            return $this->redirectAfterLogin($user);
 
         } catch (\Exception $e) {
             \Log::error('GitHub OAuth Error: ' . $e->getMessage());
@@ -164,40 +166,23 @@ class GithubController extends Controller
      */
     private function redirectAfterLogin($user)
     {
-        // Check if profile is not completed
-        if (!$user->profile_completed) {
-            return redirect()->route('application.form')
-                ->with('info', 'Please complete your profile to continue.');
+        // Always redirect to dashboard (even if pending or incomplete)
+        // Dashboard will show banners and middleware will block actions
+        
+        // If inactive → inactive.account
+        if ($user->status === 'inactive') {
+            return redirect()->route('inactive.account')
+                ->with('error', 'Your account is inactive. Please contact support.');
         }
 
-        // Check user status
-        if ($user->status === 'pending_approval') {
-            return redirect()->route('pending.approval')
-                ->with('info', 'Your account is pending admin approval.');
-        }
-
-        if (in_array($user->status, ['inactive', 'rejected', 'blocked'])) {
+        // If rejected or blocked → account.blocked
+        if (in_array($user->status, ['rejected', 'blocked'])) {
             return redirect()->route('account.blocked')
                 ->with('error', 'Your account has been ' . $user->status . '. Please contact support.');
         }
 
-        // User is approved, redirect to dashboard
-        return $this->redirectToDashboard($user);
+        // Redirect to dashboard (will show banners if pending/incomplete)
+        return redirect()->route('dashboard');
     }
 
-    /**
-     * Redirect user to appropriate dashboard based on role.
-     */
-    private function redirectToDashboard($user)
-    {
-        switch ($user->role) {
-            case 'admin':
-                return redirect()->route('admin.dashboard');
-            case 'agent':
-                return redirect()->route('agent.dashboard');
-            case 'user':
-            default:
-                return redirect()->route('user.dashboard');
-        }
-    }
 }
