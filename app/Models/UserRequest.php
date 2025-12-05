@@ -2,9 +2,7 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Crypt;
 
 class UserRequest extends Model
 {
@@ -63,7 +61,7 @@ class UserRequest extends Model
     protected function casts(): array
     {
         return [
-            // Note: dob is encrypted via Attribute mutator, so we don't cast it as 'date' here
+            'dob' => 'date',
             'working_hours_start' => 'datetime',
             'working_hours_end' => 'datetime',
             'email_verification_expires' => 'datetime',
@@ -74,148 +72,4 @@ class UserRequest extends Model
         ];
     }
 
-    /**
-     * Encrypt sensitive fields before storing, decrypt when retrieving.
-     * Fields: phone, first_name, last_name, dob, address, id_number, 
-     * id_front_path, id_back_path, selfie_path, proof_of_address_path
-     */
-    protected function phone(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function firstName(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function lastName(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function dob(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString((string)$value) : null,
-        );
-    }
-
-    protected function address(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function idNumber(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function idFrontPath(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function idBackPath(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function selfiePath(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function proofOfAddressPath(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
 }

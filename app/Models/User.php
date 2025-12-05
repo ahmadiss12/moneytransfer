@@ -2,11 +2,9 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\Crypt;
 
 class User extends Authenticatable
 {
@@ -68,8 +66,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
-            // Note: dob is encrypted via Attribute mutator, so we don't cast it as 'date' here
-            // The encrypted value is stored as string, decrypted when accessed
+            'dob' => 'date',
             'password' => 'hashed',
             'balance' => 'decimal:2',
             'balance_lbp' => 'decimal:2',
@@ -187,165 +184,4 @@ class User extends Authenticatable
         return $this->role === 'user';
     }
 
-    /**
-     * Encrypt sensitive fields before storing, decrypt when retrieving.
-     * Fields: phone, first_name, last_name, dob, address, city, country, id_number, id_front_path, id_back_path, selfie_path
-     */
-    protected function phone(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    // If decryption fails, return original value (for backward compatibility)
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function firstName(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function lastName(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function dob(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    $decrypted = Crypt::decryptString($value);
-                    // Return as string (will be converted to date by Laravel if needed)
-                    return $decrypted;
-                } catch (\Exception $e) {
-                    // If decryption fails, return original value
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString((string)$value) : null,
-        );
-    }
-
-    protected function address(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function city(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function country(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function idNumber(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function idFrontPath(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function idBackPath(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function selfiePath(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
 }

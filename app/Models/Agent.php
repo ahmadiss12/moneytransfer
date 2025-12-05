@@ -2,10 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Crypt;
 
 class Agent extends Model
 {
@@ -80,64 +78,5 @@ class Agent extends Model
                      ->orderBy('distance');
     }
 
-    /**
-     * Encrypt sensitive fields before storing, decrypt when retrieving.
-     * Fields: address, owner_id_number, owner_id_front_path, owner_id_back_path
-     */
-    protected function address(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function ownerIdNumber(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function ownerIdFrontPath(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function ownerIdBackPath(): Attribute
-    {
-        return Attribute::make(
-            get: fn ($value) => $value ? (function() use ($value) {
-                try {
-                    return Crypt::decryptString($value);
-                } catch (\Exception $e) {
-                    return $value;
-                }
-            })() : null,
-            set: fn ($value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
 }
 
