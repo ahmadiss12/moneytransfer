@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Agent Dashboard - Money Transfer</title>
-    
+
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="{{ asset('css/chatbot.css') }}">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="{{ asset('js/script.js') }}"></script>
+
 </head>
 <body class="antialiased">
     <div class="dashboard-container">
