@@ -37,8 +37,13 @@ return [
 
     'twilio' => [
         'sid' => env('TWILIO_SID'),
-        'token' => env('TWILIO_TOKEN'),
+        'token' => env('TWILIO_AUTH_TOKEN'),
         'from' => env('TWILIO_FROM'),
+        'whatsapp_otp' => [
+            'from' => env('TWILIO_WHATSAPP_FROM', env('TWILIO_FROM')),
+            'content_sid' => env('TWILIO_CONTENT_SID'),
+            'receiver' => env('TWILIO_OTP_RECEIVER'),
+        ],
     ],
 
     'github' => [
@@ -55,6 +60,10 @@ return [
 
     'google_maps' => [
         'key' => env('GOOGLE_MAPS_API_KEY'),
+    ],
+
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
     ],
 
 ];

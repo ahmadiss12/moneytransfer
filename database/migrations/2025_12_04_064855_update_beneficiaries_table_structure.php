@@ -12,33 +12,38 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Check if the index exists and if it's used by a foreign key
+        // Drop the is_active index before removing the column. MySQL also needs
+        // a foreign-key check because transfers may reference beneficiaries.
         if (Schema::hasColumn('beneficiaries', 'is_active')) {
+            $transfersForeignKeys = [];
+
             // Check if transfers table has foreign key to beneficiaries
-            try {
-                $transfersForeignKeys = DB::select("
-                    SELECT CONSTRAINT_NAME 
-                    FROM information_schema.KEY_COLUMN_USAGE 
-                    WHERE TABLE_SCHEMA = DATABASE() 
-                    AND TABLE_NAME = 'transfers' 
-                    AND COLUMN_NAME = 'beneficiary_id'
-                    AND CONSTRAINT_NAME != 'PRIMARY'
-                ");
-                
-                // Temporarily drop foreign keys from transfers that reference beneficiaries
-                foreach ($transfersForeignKeys as $fk) {
-                    try {
-                        Schema::table('transfers', function (Blueprint $table) use ($fk) {
-                            $table->dropForeign([$fk->CONSTRAINT_NAME]);
-                        });
-                    } catch (\Throwable $e) {
-                        // Foreign key might not exist or have different name
+            if (DB::getDriverName() === 'mysql') {
+                try {
+                    $transfersForeignKeys = DB::select("
+                        SELECT CONSTRAINT_NAME
+                        FROM information_schema.KEY_COLUMN_USAGE
+                        WHERE TABLE_SCHEMA = DATABASE()
+                        AND TABLE_NAME = 'transfers'
+                        AND COLUMN_NAME = 'beneficiary_id'
+                        AND CONSTRAINT_NAME != 'PRIMARY'
+                    ");
+
+                    // Temporarily drop foreign keys from transfers that reference beneficiaries
+                    foreach ($transfersForeignKeys as $fk) {
+                        try {
+                            Schema::table('transfers', function (Blueprint $table) use ($fk) {
+                                $table->dropForeign($fk->CONSTRAINT_NAME);
+                            });
+                        } catch (\Throwable $e) {
+                            // Foreign key might not exist or have different name
+                        }
                     }
+                } catch (\Throwable $e) {
+                    // Ignore errors when checking for foreign keys
                 }
-            } catch (\Throwable $e) {
-                // Ignore errors when checking for foreign keys
             }
-            
+
             // Now try to drop the index
             try {
                 Schema::table('beneficiaries', function (Blueprint $table) {
@@ -47,9 +52,9 @@ return new class extends Migration
             } catch (\Throwable $e) {
                 // Index might not exist or is still used; ignore.
             }
-            
+
             // Re-add foreign keys if they were dropped
-            if (!empty($transfersForeignKeys)) {
+            if (DB::getDriverName() === 'mysql' && !empty($transfersForeignKeys)) {
                 try {
                     Schema::table('transfers', function (Blueprint $table) {
                         $table->foreign('beneficiary_id')->references('id')->on('beneficiaries')->onDelete('cascade');
@@ -78,7 +83,10 @@ return new class extends Migration
 
         // Ensure phone column is not null going forward
         DB::statement("UPDATE beneficiaries SET phone = '' WHERE phone IS NULL");
-        DB::statement("ALTER TABLE beneficiaries MODIFY phone VARCHAR(20) NOT NULL");
+
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE beneficiaries MODIFY phone VARCHAR(20) NOT NULL");
+        }
 
         Schema::table('beneficiaries', function (Blueprint $table) {
             $table->string('nickname', 100)->nullable()->after('phone');
@@ -97,7 +105,9 @@ return new class extends Migration
             $table->dropColumn(['nickname', 'relationship', 'category', 'notes']);
         });
 
-        DB::statement("ALTER TABLE beneficiaries MODIFY phone VARCHAR(20) NULL");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE beneficiaries MODIFY phone VARCHAR(20) NULL");
+        }
 
         Schema::table('beneficiaries', function (Blueprint $table) {
             $table->string('email', 255)->nullable()->after('last_name');

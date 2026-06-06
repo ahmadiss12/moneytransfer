@@ -136,10 +136,10 @@
         
         window.Echo = new Echo({
             broadcaster: 'reverb',
-            key: '{{ env('REVERB_APP_KEY') }}',
-            wsHost: '{{ str_replace('"', '', env('REVERB_HOST', 'localhost')) }}',
-            wsPort: {{ env('REVERB_PORT', 8080) }},
-            wssPort: {{ env('REVERB_PORT', 8080) }},
+            key: '{{ config('broadcasting.connections.reverb.key') }}',
+            wsHost: '{{ str_replace('"', '', config('broadcasting.connections.reverb.options.host', 'localhost')) }}',
+            wsPort: {{ config('broadcasting.connections.reverb.options.port', 8080) }},
+            wssPort: {{ config('broadcasting.connections.reverb.options.port', 8080) }},
             forceTLS: false,
             enabledTransports: ['ws', 'wss'],
             authEndpoint: '/broadcasting/auth',
@@ -279,9 +279,9 @@
 
             console.log('Connecting to channel:', channelName);
             console.log('Echo configuration:', {
-                key: '{{ env('REVERB_APP_KEY') }}',
-                wsHost: '{{ str_replace('"', '', env('REVERB_HOST', 'localhost')) }}',
-                wsPort: {{ env('REVERB_PORT', 8080) }},
+                key: '{{ config('broadcasting.connections.reverb.key') }}',
+                wsHost: '{{ str_replace('"', '', config('broadcasting.connections.reverb.options.host', 'localhost')) }}',
+                wsPort: {{ config('broadcasting.connections.reverb.options.port', 8080) }},
             });
             
             const channel = window.Echo.private(channelName);

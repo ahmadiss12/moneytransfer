@@ -5,14 +5,19 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\PhoneVerification;
 use App\Models\User;
+use App\Services\WhatsAppOtpService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
-use Twilio\Rest\Client;
 use Illuminate\View\View;
 
 class WhatsAppVerificationController extends Controller
 {
+    public function __construct(private WhatsAppOtpService $whatsAppOtpService)
+    {
+    }
+
     /**
      * Show the WhatsApp verification form.
      */
@@ -149,84 +154,20 @@ class WhatsAppVerificationController extends Controller
             'verified' => false,
         ]);
 
-        // Send OTP via Twilio WhatsApp
         try {
-            $this->sendWhatsAppOTP($user->phone, $otp);
+            $this->whatsAppOtpService->send($user->phone, $otp);
             RateLimiter::hit($throttleKey);
+
             return redirect()->back()
                 ->with('success', 'A new verification code has been sent to your WhatsApp.');
         } catch (\Exception $e) {
-            \Log::error('Failed to resend WhatsApp OTP: ' . $e->getMessage());
+            Log::error('Failed to resend WhatsApp OTP.', [
+                'user_id' => $user->id,
+                'error' => $e->getMessage(),
+            ]);
+
             return redirect()->back()
                 ->withErrors(['error' => 'Failed to send verification code. Please try again.']);
-        }
-    }
-
-    /**
-     * Send OTP via Twilio WhatsApp
-     * ALWAYS sends to TWILIO_OTP_RECEIVER (your test number in sandbox)
-     * User's phone number is still saved in database normally
-     */
-    private function sendWhatsAppOTP(string $phoneNumber, string $otp): void
-    {
-        $sid = env('TWILIO_SID');
-        $token = env('TWILIO_AUTH_TOKEN');
-        $from = env('TWILIO_WHATSAPP_FROM');
-        $contentSid = env('TWILIO_CONTENT_SID');
-        
-        // ALWAYS send to YOUR WhatsApp number (sandbox)
-        $receiver = env('TWILIO_OTP_RECEIVER');
-
-        if (!$sid || !$token || !$from) {
-            \Log::error("Twilio WhatsApp error: Credentials missing in .env");
-            throw new \Exception('Twilio credentials not configured');
-        }
-
-        if (!$receiver) {
-            \Log::error("Twilio WhatsApp error: TWILIO_OTP_RECEIVER not configured in .env");
-            throw new \Exception('TWILIO_OTP_RECEIVER not configured');
-        }
-
-        try {
-            $client = new Client($sid, $token);
-
-            // Try Content Template first (if configured), otherwise use plain text
-            if ($contentSid) {
-                $message = $client->messages->create(
-                    $receiver,
-                    [
-                        'from' => $from,
-                        'contentSid' => $contentSid,
-                        'contentVariables' => json_encode(['1' => $otp]),
-                    ]
-                );
-            } else {
-                // Fallback to plain text message
-                $message = $client->messages->create(
-                    $receiver,
-                    [
-                        'from' => $from,
-                        'body' => "Your verification code is: {$otp}",
-                    ]
-                );
-            }
-
-            \Log::info("WhatsApp OTP sent successfully", [
-                'user_phone' => $phoneNumber, // User's phone (for reference)
-                'otp_sent_to' => $receiver,   // Where OTP actually went
-                'message_sid' => $message->sid,
-                'status' => $message->status,
-                'otp' => $otp, // Log OTP for debugging
-            ]);
-
-        } catch (\Exception $e) {
-            \Log::error("Twilio WhatsApp error: " . $e->getMessage(), [
-                'user_phone' => $phoneNumber,
-                'receiver' => $receiver,
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-            ]);
-            throw $e;
         }
     }
 }

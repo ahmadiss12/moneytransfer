@@ -64,7 +64,7 @@ class ProfileController extends Controller
         
         // Explicitly prevent mass assignment of sensitive fields
         $allowedFields = array_intersect_key($validated, array_flip([
-            'first_name', 'last_name', 'gender', 'email', 'phone', 
+            'name', 'first_name', 'last_name', 'gender', 'email', 'phone',
             'dob', 'city', 'country', 'address', 'preferred_currency'
         ]));
         

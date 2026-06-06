@@ -133,10 +133,7 @@ return new class extends Migration
      */
     private function getExistingColumns($table): array
     {
-        $columns = DB::select("SHOW COLUMNS FROM {$table}");
-        return array_map(function($column) {
-            return $column->Field;
-        }, $columns);
+        return Schema::getColumnListing($table);
     }
 
     /**
@@ -144,6 +141,10 @@ return new class extends Migration
      */
     private function indexExists($table, $indexName): bool
     {
+        if (DB::getDriverName() !== 'mysql') {
+            return false;
+        }
+
         $indexes = DB::select("SHOW INDEXES FROM {$table} WHERE Key_name = ?", [$indexName]);
         return !empty($indexes);
     }
@@ -153,6 +154,10 @@ return new class extends Migration
      */
     private function getForeignKeyName($table, $column): ?string
     {
+        if (DB::getDriverName() !== 'mysql') {
+            return null;
+        }
+
         try {
             $result = DB::select("
                 SELECT CONSTRAINT_NAME 
@@ -175,6 +180,10 @@ return new class extends Migration
      */
     private function foreignKeyExists($table, $column): bool
     {
+        if (DB::getDriverName() !== 'mysql') {
+            return false;
+        }
+
         try {
             $result = DB::select("
                 SELECT CONSTRAINT_NAME 

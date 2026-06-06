@@ -12,6 +12,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (DB::getDriverName() !== 'mysql') {
+            return;
+        }
+
         // Modify the enum to include 'pending_approval'
         DB::statement("ALTER TABLE users MODIFY COLUMN status ENUM('active', 'blocked', 'pending_approval') DEFAULT 'active'");
     }
@@ -26,6 +30,8 @@ return new class extends Migration
         DB::table('users')->where('status', 'pending_approval')->update(['status' => 'active']);
         
         // Then modify enum back
-        DB::statement("ALTER TABLE users MODIFY COLUMN status ENUM('active', 'blocked') DEFAULT 'active'");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE users MODIFY COLUMN status ENUM('active', 'blocked') DEFAULT 'active'");
+        }
     }
 };

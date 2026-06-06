@@ -1,59 +1,88 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# MoneyTransfer
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+MoneyTransfer is a Laravel 12 web application for managing wallet transfers, cash-out requests, agent operations, admin review workflows, real-time chat, and currency exchange.
 
-## About Laravel
+This repository is built as a portfolio-ready full-stack Laravel project. It shows practical backend work: authentication, role-based routing, KYC-style onboarding, transfer records, balances, encrypted URL identifiers, notifications, WebSocket chat, policies, seed data, and automated tests.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Highlights
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Multi-role system for customers, agents, and admins
+- Wallet-to-wallet transfers with USD and LBP balances
+- Cash-out requests with LTN codes and agent completion flow
+- Admin dashboards for users, agents, pending approvals, transfers, revenue, and reports
+- Agent dashboards for transactions, commissions, store settings, and chat
+- Encrypted URL identifiers for sensitive user and transfer records
+- WhatsApp OTP verification through Twilio
+- Google and GitHub OAuth login hooks
+- Laravel Reverb real-time chat support
+- Public agent map and geo endpoint
+- Seeded demo accounts for local review
+- Passing Laravel feature tests for auth, registration handoff, profile, and routing
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Tech Stack
 
-## Learning Laravel
+- PHP 8.2+
+- Laravel 12
+- Laravel Breeze
+- Laravel Reverb
+- Laravel Socialite
+- Twilio SDK
+- SQLite for quick local setup, MySQL-friendly migrations for production
+- PHPUnit 11
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Local Setup
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan serve
+```
 
-## Laravel Sponsors
+Open `http://localhost:8000`.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+The project uses committed CSS and JavaScript in `public/css` and `public/js`, so there is no Node build step required for normal local review.
 
-### Premium Partners
+## Demo Accounts
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+After `php artisan migrate --seed`, use:
 
-## Contributing
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@example.com` | `password` |
+| Agent | `agent@example.com` | `password` |
+| Client | `client@example.com` | `password` |
+| Test User | `testuser@example.com` | `password` |
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Verification
 
-## Code of Conduct
+```bash
+composer validate --strict
+php artisan route:list
+php artisan test
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Optional Services
 
-## Security Vulnerabilities
+For WhatsApp OTP, set the `TWILIO_*` variables in `.env`. During Twilio sandbox testing, set `TWILIO_OTP_RECEIVER` to route OTPs to your verified test number.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+For real-time chat, set `BROADCAST_CONNECTION=reverb`, configure `REVERB_*`, then run:
 
-## License
+```bash
+php artisan reverb:start
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+For chatbot support, set `GEMINI_API_KEY`.
+
+For the agent map, set `GOOGLE_MAPS_API_KEY`.
+
+## Documentation
+
+- [Setup Guide](docs/SETUP.md)
+- [WebSocket Setup](WEBSOCKET_SETUP.md)
+- [URL Encryption Notes](URL_ENCRYPTION_REPORT.md)
+
+## Portfolio Notes
+
+This is a good project to keep public. It demonstrates a broader Laravel app than a CRUD demo: roles, policies, money movement, realtime features, authentication hardening, and testable backend flows.

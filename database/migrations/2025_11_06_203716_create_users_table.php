@@ -14,22 +14,22 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('first_name', 255);
-            $table->string('last_name', 255);
-            $table->enum('gender', ['male', 'female']);
+            $table->string('first_name', 255)->nullable();
+            $table->string('last_name', 255)->nullable();
+            $table->enum('gender', ['male', 'female'])->nullable();
             $table->string('email', 191)->nullable()->unique();
             $table->string('phone', 20)->unique();
             $table->string('password', 255);
-            $table->date('dob');
-            $table->string('city', 100);
+            $table->date('dob')->nullable();
+            $table->string('city', 100)->nullable();
             $table->string('country', 100)->default('Lebanon');
-            $table->enum('id_type', ['national_id', 'passport']);
-            $table->string('id_number', 255);
-            $table->string('id_front_path', 500);
+            $table->enum('id_type', ['national_id', 'passport'])->nullable();
+            $table->string('id_number', 255)->nullable();
+            $table->string('id_front_path', 500)->nullable();
             $table->string('id_back_path', 500)->nullable();
             $table->string('selfie_path', 500)->nullable();
             $table->enum('role', ['admin', 'user', 'agent'])->default('user')->index();
-            $table->enum('status', ['active', 'blocked'])->default('active')->index();
+            $table->enum('status', ['active', 'blocked', 'pending_approval'])->default('active')->index();
             // Email verification 
             $table->timestamp('email_verified_at')->nullable(); 
             // Balance fields (balance_lbp will be added in later migration)

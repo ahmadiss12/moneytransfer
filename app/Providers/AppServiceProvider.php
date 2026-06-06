@@ -5,8 +5,10 @@ namespace App\Providers;
 use App\Auth\CustomSessionGuard;
 use App\Models\Beneficiary;
 use App\Models\Transfer;
+use App\Models\User;
 use App\Policies\BeneficiaryPolicy;
 use App\Policies\TransferPolicy;
+use App\Policies\UserPolicy;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
@@ -59,6 +61,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(Beneficiary::class, BeneficiaryPolicy::class);
         Gate::policy(Transfer::class, TransferPolicy::class);
+        Gate::policy(User::class, UserPolicy::class);
 
     }
 

@@ -6,15 +6,19 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegistrationRequest;
 use App\Models\PhoneVerification;
 use App\Models\User;
+use App\Services\WhatsAppOtpService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
-use Twilio\Rest\Client;
 use Illuminate\View\View;
 
 class RegistrationController extends Controller
 {
+    public function __construct(private WhatsAppOtpService $whatsAppOtpService)
+    {
+    }
+
     /**
      * Show the registration step 1 form.
      */
@@ -36,8 +40,10 @@ class RegistrationController extends Controller
         $phoneNumber = $validated['phone_number'];
         // Remove any existing +961 prefix to avoid duplication
         $phoneNumber = preg_replace('/^\+?961\s*/', '', $phoneNumber);
-        // Remove any spaces and prepend +961
-        $phoneNumber = '+961' . preg_replace('/\s+/', '', $phoneNumber);
+        // Remove spaces and local leading zero before adding the country code
+        $phoneNumber = preg_replace('/\s+/', '', $phoneNumber);
+        $phoneNumber = preg_replace('/^0+/', '', $phoneNumber);
+        $phoneNumber = '+961' . $phoneNumber;
         
         // Check uniqueness with normalized phone number
         $existingUser = User::where('phone', $phoneNumber)
@@ -77,12 +83,14 @@ class RegistrationController extends Controller
             'verified' => false,
         ]);
 
-        // Send OTP via Twilio WhatsApp
         try {
-            $this->sendWhatsAppOTP($phoneNumber, $otp);
+            $this->whatsAppOtpService->send($phoneNumber, $otp);
         } catch (\Exception $e) {
-            // Log error but don't fail registration
-            \Log::error('Failed to send WhatsApp OTP: ' . $e->getMessage());
+            Log::error('Failed to send WhatsApp OTP during registration.', [
+                'user_id' => $user->id,
+                'error' => $e->getMessage(),
+            ]);
+
             return redirect()->back()
                 ->withInput()
                 ->withErrors(['error' => 'Failed to send verification code. Please try again.']);
@@ -96,73 +104,5 @@ class RegistrationController extends Controller
 
         return redirect()->route('verify.whatsapp')
             ->with('success', 'Account created! Please verify your WhatsApp number.');
-    }
-
-    /**
-     * Send OTP via Twilio WhatsApp
-     * ALWAYS sends to TWILIO_OTP_RECEIVER (your test number in sandbox)
-     * User's phone number is still saved in database normally
-     */
-    private function sendWhatsAppOTP(string $phoneNumber, string $otp): void
-    {
-        $sid = env('TWILIO_SID');
-        $token = env('TWILIO_AUTH_TOKEN');
-        $from = env('TWILIO_WHATSAPP_FROM');
-        $contentSid = env('TWILIO_CONTENT_SID');
-        
-        // ALWAYS send to YOUR WhatsApp number (sandbox)
-        $receiver = env('TWILIO_OTP_RECEIVER');
-
-        if (!$sid || !$token || !$from) {
-            \Log::error("Twilio WhatsApp error: Credentials missing in .env");
-            throw new \Exception('Twilio credentials not configured');
-        }
-
-        if (!$receiver) {
-            \Log::error("Twilio WhatsApp error: TWILIO_OTP_RECEIVER not configured in .env");
-            throw new \Exception('TWILIO_OTP_RECEIVER not configured');
-        }
-
-        try {
-            $client = new Client($sid, $token);
-
-            // Try Content Template first (if configured), otherwise use plain text
-            if ($contentSid) {
-                $message = $client->messages->create(
-                    $receiver,
-                    [
-                        'from' => $from,
-                        'contentSid' => $contentSid,
-                        'contentVariables' => json_encode(['1' => $otp]),
-                    ]
-                );
-            } else {
-                // Fallback to plain text message
-                $message = $client->messages->create(
-                    $receiver,
-                    [
-                        'from' => $from,
-                        'body' => "Your verification code is: {$otp}",
-                    ]
-                );
-            }
-
-            \Log::info("WhatsApp OTP sent successfully", [
-                'user_phone' => $phoneNumber, // User's phone (for reference)
-                'otp_sent_to' => $receiver,   // Where OTP actually went
-                'message_sid' => $message->sid,
-                'status' => $message->status,
-                'otp' => $otp, // Log OTP for debugging
-            ]);
-
-        } catch (\Exception $e) {
-            \Log::error("Twilio WhatsApp error: " . $e->getMessage(), [
-                'user_phone' => $phoneNumber,
-                'receiver' => $receiver,
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-            ]);
-            throw $e;
-        }
     }
 }

@@ -22,13 +22,23 @@ return new class extends Migration
 
         // Migrate account_balance data to user balance only if the column exists
         // For each agent, add their account_balance to their user's balance
-        if (Schema::hasColumn('agents', 'account_balance')) {
+        if (Schema::hasColumn('agents', 'account_balance') && DB::getDriverName() === 'mysql') {
             DB::statement('
                 UPDATE users 
                 INNER JOIN agents ON users.id = agents.user_id 
                 SET users.balance = users.balance + COALESCE(agents.account_balance, 0)
                 WHERE agents.account_balance > 0
             ');
+        } elseif (Schema::hasColumn('agents', 'account_balance')) {
+            DB::table('agents')
+                ->where('account_balance', '>', 0)
+                ->orderBy('id')
+                ->get(['user_id', 'account_balance'])
+                ->each(function ($agent): void {
+                    DB::table('users')
+                        ->where('id', $agent->user_id)
+                        ->increment('balance', $agent->account_balance);
+                });
         }
     }
 

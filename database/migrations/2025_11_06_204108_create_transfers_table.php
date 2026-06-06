@@ -21,7 +21,7 @@ return new class extends Migration
             // Parties involved
             $table->foreignId('sender_id')->constrained('users');
             $table->foreignId('receiver_id')->nullable()->constrained('users');
-            $table->foreignId('beneficiary_id')->constrained('beneficiaries');
+            $table->foreignId('beneficiary_id')->nullable()->constrained('beneficiaries');
             $table->foreignId('agent_id')->nullable()->constrained('agents');
             
             // Currency & amounts

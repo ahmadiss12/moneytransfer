@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -11,20 +12,22 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            // Make existing fields nullable since they won't be required at registration
-            $table->string('first_name', 255)->nullable()->change();
-            $table->string('last_name', 255)->nullable()->change();
-            $table->enum('gender', ['male', 'female'])->nullable()->change();
-            $table->date('dob')->nullable()->change();
-            $table->string('city', 100)->nullable()->change();
-            $table->string('country', 100)->nullable()->change();
-            $table->enum('id_type', ['national_id', 'passport'])->nullable()->change();
-            $table->string('id_number', 255)->nullable()->change();
-            $table->string('id_front_path', 500)->nullable()->change();
-            $table->string('id_back_path', 500)->nullable()->change();
-            $table->string('selfie_path', 500)->nullable()->change();
-        });
+        if (DB::getDriverName() === 'mysql') {
+            Schema::table('users', function (Blueprint $table) {
+                // Make existing fields nullable since they won't be required at registration
+                $table->string('first_name', 255)->nullable()->change();
+                $table->string('last_name', 255)->nullable()->change();
+                $table->enum('gender', ['male', 'female'])->nullable()->change();
+                $table->date('dob')->nullable()->change();
+                $table->string('city', 100)->nullable()->change();
+                $table->string('country', 100)->nullable()->change();
+                $table->enum('id_type', ['national_id', 'passport'])->nullable()->change();
+                $table->string('id_number', 255)->nullable()->change();
+                $table->string('id_front_path', 500)->nullable()->change();
+                $table->string('id_back_path', 500)->nullable()->change();
+                $table->string('selfie_path', 500)->nullable()->change();
+            });
+        }
 
         Schema::table('users', function (Blueprint $table) {
             // Add new fields
@@ -56,16 +59,18 @@ return new class extends Migration
                 'user_type'
             ]);
             
-            // Revert nullable changes (optional - you may want to keep them nullable)
-            $table->string('first_name', 255)->nullable(false)->change();
-            $table->string('last_name', 255)->nullable(false)->change();
-            $table->enum('gender', ['male', 'female'])->nullable(false)->change();
-            $table->date('dob')->nullable(false)->change();
-            $table->string('city', 100)->nullable(false)->change();
-            $table->string('country', 100)->nullable(false)->change();
-            $table->enum('id_type', ['national_id', 'passport'])->nullable(false)->change();
-            $table->string('id_number', 255)->nullable(false)->change();
-            $table->string('id_front_path', 500)->nullable(false)->change();
+            if (DB::getDriverName() === 'mysql') {
+                // Revert nullable changes (optional - you may want to keep them nullable)
+                $table->string('first_name', 255)->nullable(false)->change();
+                $table->string('last_name', 255)->nullable(false)->change();
+                $table->enum('gender', ['male', 'female'])->nullable(false)->change();
+                $table->date('dob')->nullable(false)->change();
+                $table->string('city', 100)->nullable(false)->change();
+                $table->string('country', 100)->nullable(false)->change();
+                $table->enum('id_type', ['national_id', 'passport'])->nullable(false)->change();
+                $table->string('id_number', 255)->nullable(false)->change();
+                $table->string('id_front_path', 500)->nullable(false)->change();
+            }
         });
     }
 };

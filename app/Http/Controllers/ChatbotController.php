@@ -11,6 +11,11 @@ class ChatbotController extends Controller
     public function sendMessage(Request $request)
     {
         $userMessage = $request->input('message');
+        $apiKey = config('services.gemini.key');
+
+        if (!$apiKey) {
+            return response()->json(['answer' => 'The support assistant is not configured yet.']);
+        }
 
         // Get role if logged in
         $role = Auth::check() ? Auth::user()->role : "guest";
@@ -63,9 +68,7 @@ ASSISTANT RESPONSE (ONLY answer if question is about this money transfer applica
 
             $response = Http::withHeaders([
                 'Content-Type' => 'application/json',
-            ])->withOptions([
-                'verify' => false,
-            ])->post('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' . env('GEMINI_API_KEY'), [
+            ])->post('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' . $apiKey, [
                 'contents' => [[
                     'parts' => [[ 'text' => $prompt ]]
                 ]]
@@ -88,4 +91,3 @@ ASSISTANT RESPONSE (ONLY answer if question is about this money transfer applica
     }
 
 }
-
